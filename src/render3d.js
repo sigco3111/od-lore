@@ -634,7 +634,17 @@ el_.addEventListener('pointermove', (e) => {
     return;
   }
   const t = tileAt(e.clientX, e.clientY); if (t) onHover(t[0], t[1]);
+  hoverTip(t, e.clientX, e.clientY);
 });
+let tip = null;
+function hoverTip(t, cx, cy) {
+  if (!tip) { tip = document.createElement('div'); tip.style.cssText = "position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(22,17,13,.94);border:1px solid #8f6f2c;border-radius:3px;padding:6px 9px;font:12px 'Noto Sans KR',sans-serif;color:#e9dfc8;line-height:1.5"; document.body.appendChild(tip); }
+  const u = t && B && C.at(B, t[0], t[1]);
+  if (!u || noui) { tip.style.display = 'none'; return; }
+  const c = C.CLASSES[u.id], mx = u.maxhp;
+  tip.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv}<br>HP ${u.hp}/${mx} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}`;
+  tip.style.left = Math.min(innerWidth - 190, cx + 14) + 'px'; tip.style.top = (cy + 14) + 'px'; tip.style.display = 'block';
+}
 el_.addEventListener('pointerup', (e) => {
   const wasDrag = moved > 8; drag = null; if (ptrs.size > 0) return;
   if (wasDrag) return;
