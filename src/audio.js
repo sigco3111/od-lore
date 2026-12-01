@@ -19,17 +19,21 @@
     if (st.on) bgm.play().catch(() => {});
   }
   function toggle() { st.on = !st.on; save(); if (bgm) { bgm.volume = st.on ? st.music : 0; if (st.on) bgm.play().catch(() => {}); else bgm.pause(); } btn(); }
-  let b = null;
-  function btn() { if (!b) return; b.textContent = st.on ? '소리 ON' : '소리 OFF'; b.style.opacity = st.on ? 1 : 0.6; }
+  let b = null, m = null;
+  function btn() { if (!b) return; b.textContent = st.on ? '소리 ON' : '소리 OFF'; b.style.opacity = st.on ? 1 : 0.6; if (m) { m.textContent = st.on ? '🔊' : '🔇'; m.title = st.on ? '음소거 (M)' : '음소거 해제 (M)'; m.style.opacity = st.on ? 0.9 : 1; m.style.borderColor = st.on ? '#8f6f2c' : '#b33'; } }
   function mount() {
     b = document.createElement('button'); b.id = 'odsnd';
     b.style.cssText = "position:fixed;right:12px;top:12px;z-index:20;font:700 12px 'Noto Sans KR',system-ui,sans-serif;color:#e9dfc8;background:linear-gradient(#3a2f23,#2a2119);border:1px solid #8f6f2c;border-radius:3px;padding:5px 11px;cursor:pointer";
-    b.onclick = (e) => { e.stopPropagation(); toggle(); sfx('click'); }; document.body.appendChild(b); btn();
+    b.onclick = (e) => { e.stopPropagation(); toggle(); sfx('click'); }; document.body.appendChild(b);
+    m = document.createElement('button'); m.id = 'odmute';
+    m.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:30;font-size:20px;line-height:1;color:#e9dfc8;background:rgba(26,20,15,.88);border:1px solid #8f6f2c;border-radius:50%;width:42px;height:42px;cursor:pointer";
+    m.onclick = (e) => { e.stopPropagation(); toggle(); sfx('click'); }; document.body.appendChild(m); btn();
   }
   function unlock() { if (unlocked) return; unlocked = true; music(want); }
   addEventListener('pointerdown', unlock, { once: false, capture: true });
   addEventListener('keydown', unlock, { capture: true });
-  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button') && e.target.id !== 'odsnd') sfx('click', 0.7); }, true);
+  addEventListener('keydown', (e) => { if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) toggle(); });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button') && e.target.id !== 'odsnd' && e.target.id !== 'odmute') sfx('click', 0.7); }, true);
   if (document.body) mount(); else addEventListener('DOMContentLoaded', mount);
   window.Snd = { sfx, music, toggle };
 })();
