@@ -13,7 +13,7 @@ button.pri{background:linear-gradient(#b3862f,#7d5a17);color:#1a1209;border-colo
 .card{background:linear-gradient(#211b17,#1a1511);border:1px solid #3a2f23;border-radius:4px;padding:10px 12px;margin:8px 0;box-shadow:inset 0 0 0 3px #120f0d,inset 0 0 0 4px #3a2f2366}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--mute);font-size:12.5px}.lock{opacity:.5}
-canvas{width:100%;max-width:640px;background:#2d3a2a;border:2px solid var(--gold2);border-radius:3px;display:block;margin:6px auto;touch-action:manipulation}
+canvas{width:100%;max-width:900px;background:#2d3a2a;border:2px solid var(--gold2);border-radius:3px;display:block;margin:6px auto;touch-action:manipulation}
 .bar{height:6px;background:#0c0a08;border:1px solid #3a2f23;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#8f6f2c,#e0bd68)}
 #log{font-size:12px;max-height:90px;overflow:auto;color:#b8ac94}
 /* 상단 자원 바 */
