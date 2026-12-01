@@ -349,6 +349,8 @@
     ['백전노장', '전투 100회 승리', (s) => [(s.stats && s.stats.wins) || 0, 100]],
     ['투기장 입문', '투기장 3단계 돌파', (s) => [cnt(s.colo), 3]],
     ['투기장의 왕', '투기장 10단계 전부 돌파', (s) => [cnt(s.colo), 10]],
+    ['무한 투기장 I', '투기장 20단계 돌파', (s) => [cnt(s.colo), 20]],
+    ['무한 투기장 II', '투기장 30단계 돌파', (s) => [cnt(s.colo), 30]],
     ['부자', '골드 10,000 보유', (s) => [s.gold || 0, 10000]],
   ].map((a, i) => ({ id: 'a' + i, name: a[0], desc: a[1], prog: a[2] }));
   const achDone = (save) => ACH.filter((a) => { const [c, g] = a.prog(save); return c >= g; }).map((a) => a.id);
@@ -372,13 +374,22 @@
   }
   // 투기장: 클리어한 스테이지를 높은 레벨의 적으로 다시 싸우는 10단계 시련
   const COLO = [[3, 5], [7, 6], [11, 7], [15, 8], [19, 9], [23, 10], [27, 10], [31, 8], [36, 6], [39, 7]].map((a, i) => ({ round: i + 1, stage: a[0], bonus: a[1] }));
+  // 무한 투기장: 11단계부터는 단계마다 적 레벨 +1, 보상 +25%씩 끝없이 증가. 단계 번호는 레벨 보너스(10 초과)로 복원
+  const COLO_CYC = [26, 28, 29, 31, 34, 36, 32, 30, 33, 35];
+  const coloMult = (n) => (n > 10 ? 1 + (n - 10) * 0.25 : 1);
+  function coloRound(n) { if (n <= COLO.length) return COLO[n - 1]; return { round: n, stage: COLO_CYC[(n - COLO.length - 1) % COLO_CYC.length], bonus: n }; }
+  function coloByBonus(bonus, stage) {
+    if (bonus > 10) { const n = bonus; return coloRound(n).stage === stage ? coloRound(n) : null; }
+    return COLO.find((c) => c.bonus === bonus && c.stage === stage) || null;
+  }
   function finish(save, b) {
     migrate(save); track(save, b);
     if (b.colo !== undefined && b.over === 'win') {
-      const co = COLO.find((c) => c.bonus === b.colo && c.stage === b.stage); save.colo = save.colo || {};
-      const first = !!co && !save.colo[co.round]; if (co) { save.colo[co.round] = true; save.coloBest = save.coloBest || {}; save.coloBest[co.round] = Math.min(save.coloBest[co.round] || 999, b.count); }
-      const st = STAGES[b.stage], gold = Math.round(st.gold * (first ? 2 : 0.6)), rp = Math.round(stageRp(b.stage) * (first ? 1 : 0.3));
-      save.gold += gold; const up = addRp(save, rp); return { gold, rp, rankUp: up, first };
+      const co = coloByBonus(b.colo, b.stage); save.colo = save.colo || {};
+      const first = !!co && !save.colo[co.round]; if (co) { save.colo[co.round] = true; save.coloMax = Math.max(save.coloMax || 0, co.round); save.coloBest = save.coloBest || {}; save.coloBest[co.round] = Math.min(save.coloBest[co.round] || 999, b.count); }
+      const st = STAGES[b.stage], m = co ? coloMult(co.round) : 1, bonus = first && co && co.round > 10 && co.round % 5 === 0 ? co.round * 100 : 0;
+      const gold = Math.round(st.gold * (first ? 2 : 0.6) * m) + bonus, rp = Math.round(stageRp(b.stage) * (first ? 1 : 0.3) * m);
+      save.gold += gold; const up = addRp(save, rp); return { gold, rp, rankUp: up, first, milestone: bonus };
     }
     const st = STAGES[b.stage], rp0 = stageRp(b.stage);
     if (b.over !== 'win') { const g = Math.round(st.gold * 0.3), rp = Math.round(rp0 * 0.1); save.gold += g; const up = addRp(save, rp); return { gold: g, rp, rankUp: up, first: false }; }
@@ -392,6 +403,6 @@
     return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { COLO, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, autoSquad, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { COLO, coloRound, coloMult, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, autoSquad, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

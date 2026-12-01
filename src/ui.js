@@ -74,9 +74,18 @@
       const s = C.STAGES[c.stage], ok = done[c.round], open = c.round === 1 || done[c.round - 1], nm = s.name.replace(/^\d+\.\s*/, '');
       return `<div class="cc ${open ? '' : 'lock'} ${ok ? 'achok' : ''}" style="padding:10px 12px"><div class="bd"><div class="nm">${ok ? '◆ ' : ''}${c.round}단계 · ${nm}</div><div class="sk">적 레벨 +${c.bonus} · ${s.h[0].length}x${s.h.length} 맵 · ${ok ? '최단 ' + ((save.coloBest || {})[c.round] || '-') + '턴 · 재도전 ' + Math.round(s.gold * 0.6) : '첫 돌파 ' + s.gold * 2}G</div><div class="ft">${open ? `<button data-co="${c.round}">${ok ? '재도전' : '도전'}</button>` : '<span class="muted">이전 단계를 돌파하세요</span>'}</div></div></div>`;
     }).join('');
-    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${n} / 10</b><span>돌파</span></div></div><h3>투기장</h3><p class="muted">내 부대로 강화된 적과 싸우는 10단계 시련. 순서대로 열리고, 첫 돌파 보상이 큽니다.</p><div class="cgrid">${rows}</div>`);
+    let nx = 11; while (done[nx]) nx++;
+    const unlocked = !!done[10], recent = [];
+    for (let r = Math.max(11, nx - 2); r < nx; r++) recent.push(r);
+    const erow = (r, open, ok) => {
+      const c = C.coloRound(r), s = C.STAGES[c.stage], mu = C.coloMult(r), nm = s.name.replace(/^\d+\.\s*/, '');
+      const fg = Math.round(s.gold * 2 * mu) + (r % 5 === 0 ? r * 100 : 0);
+      return `<div class="cc ${open ? '' : 'lock'} ${ok ? 'achok' : ''}" style="padding:10px 12px"><div class="bd"><div class="nm">${ok ? '◆ ' : ''}${r}단계 · ${nm}${r % 5 === 0 ? ' ★' : ''}</div><div class="sk">적 레벨 +${c.bonus} · ${s.h[0].length}x${s.h.length} 맵 · ${ok ? '최단 ' + ((save.coloBest || {})[r] || '-') + '턴 · 재도전 ' + Math.round(s.gold * 0.6 * mu) : '첫 돌파 ' + fg}G</div><div class="ft">${open ? `<button data-co="${r}">${ok ? '재도전' : '도전'}</button>` : '<span class="muted">이전 단계를 돌파하세요</span>'}</div></div></div>`;
+    };
+    const endless = `<h3 style="margin-top:22px">무한 투기장 <span class="muted" style="font-size:13px">최고 ${Math.max(save.coloMax || 0, 10)}단계</span></h3><p class="muted">10단계 이후는 끝이 없습니다. 단계마다 적 레벨이 1씩 오르고 보상은 25%씩 늘어나며, 5단계마다 ★ 보너스 골드가 붙습니다.</p><div class="cgrid">${recent.map((r) => erow(r, unlocked, true)).join('')}${erow(nx, unlocked, false)}${erow(nx + 1, false, false)}</div>`;
+    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${n}</b><span>돌파</span></div></div><h3>투기장</h3><p class="muted">내 부대로 강화된 적과 싸우는 10단계 시련. 순서대로 열리고, 첫 돌파 보상이 큽니다.</p><div class="cgrid">${rows}</div>${endless}`);
     $.querySelector('#back').onclick = menu;
-    $.querySelectorAll('[data-co]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다.'; return menu(); } const c = C.COLO[+b.dataset.co - 1]; location.href = 'view3d.html#s=' + c.stage + '&co=' + c.bonus; }));
+    $.querySelectorAll('[data-co]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다.'; return menu(); } const c = C.coloRound(+b.dataset.co); location.href = 'view3d.html#s=' + c.stage + '&co=' + c.bonus; }));
   }
   function codex() {
     const seen = save.seen || {}, kills = save.kills || {}, ids = Object.keys(C.MONSTERS).sort((a, b) => C.MONSTERS[a].tier - C.MONSTERS[b].tier);
