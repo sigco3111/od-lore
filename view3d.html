@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>오드 로어 3D 시제작</title>
-<style>html,body{margin:0;height:100%;background:#1b1f2a;overflow:hidden}canvas{display:block}#hint{position:fixed;left:10px;top:8px;color:#e8e6df;font:13px system-ui,sans-serif;text-shadow:0 1px 2px #000}</style>
+<style>html,body{margin:0;height:100%;background:#1b1f2a;overflow:hidden}canvas{display:block}#hint{position:fixed;left:10px;top:8px;color:#e8e6df;font:13px system-ui,sans-serif;text-shadow:0 1px 2px #000}#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,15,25,.38) 100%)}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
-</head><body><div id="hint">드래그: 회전 · 휠/핀치: 확대 (3D 시제작 - 스테이지 1)</div>
+</head><body><div id="vig"></div><div id="hint">드래그: 회전 · 휠/핀치: 확대 (3D 시제작 v2 - 스테이지 1)</div>
 <script src="src/core.js"></script><script type="module" src="src/render3d.js"></script></body></html>
