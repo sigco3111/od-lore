@@ -495,7 +495,7 @@ function refreshUi() {
     ui.info.innerHTML = `<span class="hudt">제 ${B.count} 턴</span><span class="hudside ${pl ? 'P' : 'E'}">${pl ? (auto ? '아군 · 위임' : '아군 차례') : '적 차례'}</span>${od('P', '아군 OD')}${od('E', '적 OD')}`; }
   { const su = sel && sel.unit.hp > 0 ? sel.unit : null;
     if (su) { const c = C.CLASSES[su.id]; ui.unit.innerHTML = `<div class="nm">${c.name}<em>Lv ${su.lv}</em></div><div class="hb"><i style="width:${su.hp / su.maxhp * 100}%"></i></div><div class="st"><span>HP ${su.hp}/${su.maxhp}</span><span>공 ${su.atk || c.atk}</span><span>방 ${su.def || c.def}</span></div>`; ui.unit.style.display = 'flex'; } else ui.unit.style.display = 'none'; }
-  ui.log.textContent = B.log.slice(-6).join('  |  ');
+  ui.log.textContent = B.log.slice(-6).join('  |  '); ui.log.style.display = B.log.length ? 'flex' : 'none';
   ui.acts.style.display = 'none'; ui.acts.innerHTML = '';
   if (!sel || mode === 'move' || B.turn !== 'P' || auto) return;
   const u = sel.unit, c = C.CLASSES[u.id];
