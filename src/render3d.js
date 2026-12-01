@@ -690,3 +690,5 @@ if (hp.has('selftest')) {
 }
 if (hp.has('demo') && !noui) { auto = true; const b = document.querySelector('#odauto'); if (b) { b.textContent = '위임 ON'; b.classList.add('on'); } }
 markDone(); refreshUi(); loop();
+if (hp.has('pick') && !noui) pickUnit(C.alive(B, 'P')[+hp.get('pick') || 0]); // 캡처 검증용
+if (hp.has('endtest') && !noui) { B.over = hp.get('endtest') === 'lose' ? 'lose' : 'win'; endCard(); }
