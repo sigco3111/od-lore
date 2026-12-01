@@ -867,4 +867,4 @@ if (hp.has('fxdemo') || hp.has('skdemo')) setTimeout(async () => {
     else for (const S of C.CLASSES[hp.get('skdemo')].skills || []) { const f = fxFor({ id: hp.get('skdemo') }, S); if (f.charge) playFx(f.charge, t.x, t.y, 1.6); await tween(0.4, () => {}); await playFx(f.hit, t.x, t.y, f.w); await tween(0.2, () => {}); }
   }
 }, 4000);
-if (hp.has('cutin')) setTimeout(async () => { const id = hp.get('cutin'), ks = C.CLASSES[id].skills; const S = ks.filter((k) => k.od === Math.max(...ks.map((z) => z.od))).pop(); for (;;) { await cutIn({ id }, S, hp.has('enemy')); await new Promise((r) => setTimeout(r, 700)); } }, 5000); // 캡처 검증용
+if (hp.has('cutin')) setTimeout(async () => { if (hp.has('hold')) speed = 0.25; const id = hp.get('cutin'), ks = C.CLASSES[id].skills; const S = ks.filter((k) => k.od === Math.max(...ks.map((z) => z.od))).pop(); for (;;) { await cutIn({ id }, S, hp.has('enemy')); await new Promise((r) => setTimeout(r, 700)); } }, 5000); // 캡처 검증용
