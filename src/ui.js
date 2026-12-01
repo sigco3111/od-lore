@@ -7,11 +7,13 @@
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
-    const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button><button data-st3="${i}">3D</button></div>`).join('');
-    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 10개 · 스테이지 8개.</p>`);
+    const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어 · 도전 보상 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button>${save.cleared[i] ? `<button data-ch="${i}">도전</button><button data-ch3="${i}">도전3D</button>` : ''}<button data-st3="${i}">3D</button></div>`).join('');
+    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 10개 · 스테이지 12개.</p>`);
     $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
+    $.querySelectorAll('[data-ch]').forEach((b) => (b.onclick = () => start(+b.dataset.ch, true)));
+    $.querySelectorAll('[data-ch3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.ch3 + '&ch=1'; }));
     $.querySelectorAll('[data-st3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.st3; }));
   }
   function req(u) { return Object.keys(u).map((k) => `${C.CLASSES[k].name} Lv${u[k]}`).join(' + '); }
@@ -34,9 +36,9 @@
     $.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => { save.squad.push(b.dataset.ad); persist(); form(); }));
   }
 
-  function start(i) {
+  function start(i, ch) {
     if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); }
-    msg = ''; B = C.newBattle(save, i); sel = null; mode = null; auto = false; busy = false;
+    msg = ''; B = C.newBattle(save, i, ch); sel = null; mode = null; auto = false; busy = false;
     h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
     canvas.onclick = onClick; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };

@@ -44,6 +44,14 @@
       player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['paladin', 4, 7, 3], ['lancer', 3, 6, 2], ['archer', 3, 6, 5]] },
     { name: '8. 재기의 관문', h: ['00111100','00122100','01222210','12233221','12233221','01222210','00122100','00111100'], gold: 400, map: ['........', '...ff...', '..f..f..', '........', '........', '..f..f..', '...ff...', '........'],
       player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 5, 7, 3], ['knight', 4, 6, 3], ['ranger', 4, 7, 5], ['rogue', 4, 6, 4]] },
+    { name: '9. 쌍봉 요새', h: ['00000000','00122100','01233210','00122100','00122100','01233210','00122100','00000000'], gold: 440, map: ['........', '........', '...ff...', '........', '........', '...ff...', '........', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['knight', 6, 6, 3], ['archer', 6, 7, 2], ['archer', 6, 7, 5], ['lancer', 6, 6, 5]] },
+    { name: '10. 물길 삼거리', h: ['00000111','00000111','00000122','00000122','00000122','00000111','00000111','00000000'], gold: 480, map: ['........', '...~~...', '...~~...', '........', '........', '...~~...', '...~~...', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['ranger', 5, 7, 2], ['mage', 5, 6, 3], ['soldier', 6, 6, 4], ['soldier', 6, 7, 5]] },
+    { name: '11. 숲의 매복', h: ['00000011','00000111','00011122','00111122','00111122','00011122','00000111','00000011'], gold: 520, map: ['........', '.ff..ff.', '.ff..ff.', '........', '........', '.ff..ff.', '.ff..ff.', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['rogue', 6, 6, 2], ['rogue', 6, 6, 5], ['archer', 5, 7, 3], ['lancer', 5, 7, 4]] },
+    { name: '12. 재기의 성문', h: ['00011222','00112222','01122233','01122233','01122233','00112222','00011222','00000111'], gold: 600, map: ['........', '...ff...', '..f..f..', '........', '........', '..f..f..', '...ff...', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 6, 7, 3], ['knight', 6, 6, 3], ['lancer', 6, 6, 5], ['archer', 6, 7, 5]] },
   ];
 
   const lvScale = (lv) => 1 + (lv - 1) * 0.1;
@@ -71,11 +79,11 @@
     const hp = Math.round(c.hp * s);
     return { id, team, x, y, lv, hp, maxhp: hp, atk: Math.round(c.atk * s), def: Math.round(c.def * s), mov: c.mov, done: false };
   }
-  function newBattle(save, stageIdx) {
+  function newBattle(save, stageIdx, challenge) {
     const st = STAGES[stageIdx], units = [];
     save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[0], p[1])); });
-    st.enemy.forEach((e) => units.push(makeUnit(e[0], e[1], 'E', e[2], e[3])));
-    return { stage: stageIdx, map: st.map, hm: st.h.map((r) => r.split('').map(Number)), units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
+    st.enemy.forEach((e) => units.push(makeUnit(e[0], challenge ? e[1] + 2 : e[1], 'E', e[2], e[3])));
+    return { stage: stageIdx, challenge: !!challenge, map: st.map, hm: st.h.map((r) => r.split('').map(Number)), units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
   }
   const at = (b, x, y) => b.units.find((u) => u.hp > 0 && u.x === x && u.y === y);
   const alive = (b, team) => b.units.filter((u) => u.hp > 0 && u.team === team);
@@ -186,7 +194,8 @@
 
   function finish(save, b) {
     if (b.over !== 'win') { const g = Math.round(STAGES[b.stage].gold * 0.3); save.gold += g; return { gold: g, first: false }; }
-    const st = STAGES[b.stage], first = !save.cleared[b.stage]; const gold = first ? st.gold : Math.round(st.gold / 2);
+    const st = STAGES[b.stage], first = !save.cleared[b.stage];
+    const gold = first ? st.gold : (b.challenge ? Math.round(st.gold * 0.8) : Math.round(st.gold / 2));
     save.gold += gold; if (first) { save.cleared[b.stage] = true; save.costCap += 1; }
     return { gold, first };
   }
