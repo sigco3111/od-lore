@@ -1,30 +1,62 @@
 // 오드 로어: 재기의 부대 - 핵심 규칙 (DOM 없음, node에서 테스트 가능)
 (function (root) {
   const W = 8, H = 8;
+  const MAXLV = 30;
   const CLASSES = {
-    soldier: { name: '병사', icon: '🗡️', cost: 2, hp: 60, atk: 14, def: 6, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 1,
-      skill: { name: '강타', od: 3, mult: 1.8, lv: 2, kind: 'dmg' }, unlock: null },
-    archer: { name: '궁수', icon: '🏹', cost: 2, hp: 44, atk: 13, def: 3, mov: 3, rmin: 2, rmax: 3, magic: false, tier: 1,
-      skill: { name: '관통사격', od: 3, mult: 1.7, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: null },
-    rogue: { name: '도적', icon: '🗝️', cost: 3, hp: 46, atk: 16, def: 3, mov: 5, rmin: 1, rmax: 1, magic: false, tier: 2,
-      skill: { name: '급소찌르기', od: 3, mult: 2.2, lv: 2, kind: 'dmg' }, unlock: { soldier: 3, archer: 2 } },
-    healer: { name: '치유사', icon: '✚', cost: 3, hp: 42, atk: 8, def: 3, mov: 3, rmin: 1, rmax: 2, magic: true, tier: 2,
-      skill: { name: '치유', od: 3, mult: 0.45, lv: 2, kind: 'heal' }, unlock: { soldier: 2 } },
-    mage: { name: '마법사', icon: '🔮', cost: 4, hp: 38, atk: 18, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 2,
-      skill: { name: '화염구', od: 4, mult: 1.5, lv: 2, kind: 'aoe' }, unlock: { archer: 3 } },
-    knight: { name: '기사', icon: '🛡️', cost: 3, hp: 88, atk: 13, def: 12, mov: 2, rmin: 1, rmax: 1, magic: false, tier: 2,
-      skill: { name: '방패강타', od: 3, mult: 1.7, lv: 2, kind: 'dmg' }, unlock: { soldier: 4 } },
-    lancer: { name: '창기사', icon: '🔱', cost: 3, hp: 62, atk: 15, def: 6, mov: 3, rmin: 1, rmax: 2, magic: false, tier: 2,
-      skill: { name: '관통찌르기', od: 3, mult: 1.9, lv: 2, kind: 'dmg' }, unlock: { soldier: 3, archer: 1 } },
-    ranger: { name: '레인저', icon: '🦅', cost: 4, hp: 50, atk: 17, def: 4, mov: 4, rmin: 2, rmax: 4, magic: false, tier: 3,
-      skill: { name: '저격', od: 4, mult: 2.4, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: { archer: 5 } },
-    warlock: { name: '워록', icon: '🔯', cost: 5, hp: 44, atk: 22, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 3,
-      skill: { name: '암흑폭발', od: 5, mult: 1.9, lv: 2, kind: 'aoe' }, unlock: { mage: 4, rank: 6 } },
-    paladin: { name: '성기사', icon: '⚜️', cost: 5, hp: 76, atk: 15, def: 9, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 3,
-      skill: { name: '신성치유', od: 5, mult: 0.35, lv: 2, kind: 'heal' }, unlock: { soldier: 5, healer: 3, rank: 6 } },
+    soldier: { name: '병사', icon: '🗡️', grp: 'M', cost: 2, hp: 60, atk: 14, def: 6, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 1, sprite: 'soldier',
+      skills: [{ name: '강타', od: 3, mult: 1.8, lv: 2, kind: 'dmg' }, { name: '탐색', od: 2, mult: 1.3, lv: 6, kind: 'dmg', rmaxBonus: 1 }, { name: '자가치유', od: 3, mult: 0.3, lv: 12, kind: 'selfheal' }], unlock: null },
+    archer: { name: '궁수', icon: '🏹', grp: 'R', cost: 2, hp: 44, atk: 13, def: 3, mov: 3, rmin: 2, rmax: 3, magic: false, tier: 1, sprite: 'archer',
+      skills: [{ name: '속사', od: 2, mult: 1.5, lv: 2, kind: 'dmg' }, { name: '독화살', od: 3, mult: 1.9, lv: 6, kind: 'dmg' }, { name: '불화살', od: 4, mult: 1.7, lv: 12, kind: 'aoe' }], unlock: null },
+    scout: { name: '척후병', icon: '🎯', grp: 'R', cost: 3, hp: 48, atk: 15, def: 3, mov: 3, rmin: 2, rmax: 4, magic: false, tier: 2, sprite: 'ranger',
+      skills: [{ name: '회심', od: 3, mult: 1.8, lv: 2, kind: 'dmg' }, { name: '다리 조준', od: 3, mult: 1.9, lv: 6, kind: 'dmg' }, { name: '멀티샷', od: 5, mult: 1.6, lv: 12, kind: 'aoe' }], unlock: { archer: 2 } },
+    rogue: { name: '도적', icon: '🗝️', grp: 'A', cost: 3, hp: 46, atk: 16, def: 3, mov: 5, rmin: 1, rmax: 1, magic: false, tier: 2, sprite: 'rogue',
+      skills: [{ name: '모래뿌리기', od: 2, mult: 1.5, lv: 2, kind: 'dmg' }, { name: '급소찌르기', od: 3, mult: 2.2, lv: 6, kind: 'dmg' }, { name: '혼란', od: 4, mult: 1.8, lv: 12, kind: 'aoe' }], unlock: { soldier: 2, archer: 2 } },
+    healer: { name: '치유사', icon: '✚', grp: 'H', cost: 3, hp: 42, atk: 8, def: 3, mov: 3, rmin: 1, rmax: 2, magic: true, tier: 2, sprite: 'healer',
+      skills: [{ name: '치유', od: 3, mult: 0.45, lv: 2, kind: 'heal' }, { name: '마법 치유', od: 4, mult: 0.6, lv: 6, kind: 'heal' }, { name: '집단 치유', od: 6, mult: 0.35, lv: 12, kind: 'aoeheal' }], unlock: { soldier: 2, archer: 2, rogue: 2 } },
+    brave: { name: '용사', icon: '⚔️', grp: 'M', cost: 3, hp: 70, atk: 16, def: 7, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 2, sprite: 'lancer',
+      skills: [{ name: '치명타', od: 3, mult: 2.0, lv: 2, kind: 'dmg' }, { name: '밀치기', od: 3, mult: 1.8, lv: 6, kind: 'dmg' }, { name: '본능 방어', od: 3, mult: 0.4, lv: 12, kind: 'selfheal' }], unlock: { soldier: 2 } },
+    sniper: { name: '저격수', icon: '🔭', grp: 'R', cost: 4, hp: 52, atk: 18, def: 4, mov: 3, rmin: 2, rmax: 5, magic: false, tier: 3, sprite: 'ranger',
+      skills: [{ name: '탄약 수집', od: 2, mult: 1.4, lv: 2, kind: 'dmg' }, { name: '정밀 사격', od: 4, mult: 2.3, lv: 6, kind: 'dmg', rmaxBonus: 1 }, { name: '헤드샷', od: 6, mult: 3.2, lv: 12, kind: 'dmg' }], unlock: { archer: 4, scout: 3 } },
+    mage: { name: '마법사', icon: '🔮', grp: 'G', cost: 4, hp: 38, atk: 18, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 3, sprite: 'mage',
+      skills: [{ name: '번개', od: 3, mult: 1.6, lv: 2, kind: 'dmg' }, { name: '얼음', od: 4, mult: 1.5, lv: 6, kind: 'aoe' }, { name: '화염구', od: 5, mult: 1.9, lv: 12, kind: 'aoe' }], unlock: { healer: 2 } },
+    knight: { name: '기사', icon: '🛡️', grp: 'M', cost: 4, hp: 90, atk: 15, def: 12, mov: 2, rmin: 1, rmax: 2, magic: false, tier: 3, sprite: 'knight',
+      skills: [{ name: '본능 방어', od: 3, mult: 0.4, lv: 2, kind: 'selfheal' }, { name: '돌진', od: 3, mult: 1.9, lv: 6, kind: 'dmg' }, { name: '번개 찌르기', od: 5, mult: 2.5, lv: 12, kind: 'dmg' }], unlock: { soldier: 12, brave: 5 } },
+    ninja: { name: '닌자', icon: '🥷', grp: 'A', cost: 4, hp: 50, atk: 19, def: 3, mov: 6, rmin: 1, rmax: 1, magic: false, tier: 3, sprite: 'rogue',
+      skills: [{ name: '독검', od: 3, mult: 1.9, lv: 2, kind: 'dmg' }, { name: '표창', od: 3, mult: 1.7, lv: 6, kind: 'dmg', rmaxBonus: 2 }, { name: '그림자 붙잡기', od: 5, mult: 2.4, lv: 12, kind: 'dmg' }], unlock: { rogue: 3, scout: 2 } },
+    alchemist: { name: '연금술사', icon: '⚗️', grp: 'H', cost: 4, hp: 46, atk: 16, def: 3, mov: 3, rmin: 2, rmax: 4, magic: true, tier: 3, sprite: 'healer',
+      skills: [{ name: '독약', od: 3, mult: 1.7, lv: 2, kind: 'dmg' }, { name: '냉기약', od: 4, mult: 1.5, lv: 6, kind: 'aoe' }, { name: '회복약', od: 5, mult: 0.4, lv: 12, kind: 'aoeheal' }], unlock: { healer: 8 } },
+    templar: { name: '신전기사', icon: '⛪', grp: 'M', cost: 5, hp: 100, atk: 19, def: 11, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 4, sprite: 'paladin',
+      skills: [{ name: '자기 치유', od: 3, mult: 0.4, lv: 2, kind: 'selfheal' }, { name: '회오리 베기', od: 5, mult: 1.6, lv: 6, kind: 'aoe' }, { name: '죽음의 숨결', od: 6, mult: 2.8, lv: 12, kind: 'dmg' }], unlock: { soldier: 17, brave: 8, knight: 4, healer: 7 } },
+    gunner: { name: '포수', icon: '💣', grp: 'R', cost: 5, hp: 56, atk: 22, def: 5, mov: 3, rmin: 2, rmax: 5, magic: false, tier: 4, sprite: 'archer',
+      skills: [{ name: '연발 사격', od: 3, mult: 1.8, lv: 2, kind: 'dmg' }, { name: '독포', od: 4, mult: 1.8, lv: 6, kind: 'dmg' }, { name: '융단폭격', od: 7, mult: 2.0, lv: 12, kind: 'aoe', r: 1 }], unlock: { archer: 8, scout: 8, sniper: 6 } },
+    necromancer: { name: '강령술사', icon: '💀', grp: 'G', cost: 5, hp: 46, atk: 24, def: 3, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 4, sprite: 'warlock',
+      skills: [{ name: '해골 소환', od: 3, mult: 1.7, lv: 2, kind: 'dmg' }, { name: '좀비 소환', od: 5, mult: 2.0, lv: 6, kind: 'aoe' }, { name: '악마 소환', od: 7, mult: 3.2, lv: 12, kind: 'dmg' }], unlock: { mage: 13 } },
+    nightmare: { name: '악몽', icon: '👁️', grp: 'G', cost: 6, hp: 62, atk: 23, def: 5, mov: 4, rmin: 2, rmax: 3, magic: true, tier: 5, sprite: 'warlock',
+      skills: [{ name: '죽음의 촉수', od: 4, mult: 2.1, lv: 2, kind: 'dmg' }, { name: '흡수', od: 4, mult: 1.6, lv: 6, kind: 'drain' }, { name: '죽음', od: 7, mult: 3.4, lv: 12, kind: 'dmg' }], unlock: { knight: 8, necromancer: 9 } },
+    assassin: { name: '암살자', icon: '🗡️', grp: 'A', cost: 5, hp: 54, atk: 24, def: 4, mov: 6, rmin: 1, rmax: 1, magic: false, tier: 4, sprite: 'rogue',
+      skills: [{ name: '그림자 붙잡기', od: 4, mult: 2.3, lv: 2, kind: 'dmg' }, { name: '칼춤', od: 5, mult: 2.0, lv: 6, kind: 'aoe' }, { name: '은신 일격', od: 6, mult: 3.2, lv: 12, kind: 'dmg' }], unlock: { rogue: 14, scout: 13, ninja: 8 } },
+    divine: { name: '신관', icon: '🕊️', grp: 'H', cost: 5, hp: 60, atk: 12, def: 5, mov: 3, rmin: 1, rmax: 2, magic: true, tier: 4, sprite: 'healer',
+      skills: [{ name: '총 치유', od: 4, mult: 0.5, lv: 2, kind: 'heal' }, { name: '마법 수호', od: 5, mult: 0.3, lv: 6, kind: 'aoeheal' }, { name: '부활의 마법', od: 7, mult: 0.7, lv: 12, kind: 'heal' }], unlock: { healer: 14, alchemist: 5 } },
+    paladin: { name: '성기사', icon: '⚜️', grp: 'M', cost: 6, hp: 96, atk: 20, def: 12, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 5, sprite: 'paladin',
+      skills: [{ name: '광역 치유', od: 5, mult: 0.3, lv: 2, kind: 'aoeheal' }, { name: '광역 돌격', od: 5, mult: 1.8, lv: 6, kind: 'aoe' }, { name: '광역 보호', od: 4, mult: 0.35, lv: 12, kind: 'selfheal' }], unlock: { templar: 5, divine: 7 } },
+    engineer: { name: '공성병', icon: '🏗️', grp: 'M', cost: 6, hp: 90, atk: 24, def: 8, mov: 3, rmin: 1, rmax: 2, magic: false, tier: 5, sprite: 'knight',
+      skills: [{ name: '지뢰', od: 3, mult: 1.7, lv: 2, kind: 'dmg' }, { name: '포탑', od: 5, mult: 2.2, lv: 6, kind: 'dmg', rmaxBonus: 1 }, { name: '요새', od: 6, mult: 2.0, lv: 12, kind: 'aoe' }], unlock: { archer: 22, scout: 18, sniper: 15, gunner: 14 } },
+    summoner: { name: '소환사', icon: '🧚', grp: 'G', cost: 6, hp: 50, atk: 26, def: 4, mov: 3, rmin: 2, rmax: 4, magic: true, tier: 5, sprite: 'mage',
+      skills: [{ name: '요정 소환', od: 4, mult: 1.8, lv: 2, kind: 'dmg' }, { name: '여왕 소환', od: 6, mult: 2.2, lv: 6, kind: 'aoe' }, { name: '용 소환', od: 8, mult: 3.8, lv: 12, kind: 'dmg' }], unlock: { mage: 17, alchemist: 11 } },
+    holyknight: { name: '신성기사', icon: '☀️', grp: 'M', cost: 7, hp: 100, atk: 26, def: 11, mov: 4, rmin: 1, rmax: 2, magic: false, tier: 6, sprite: 'paladin',
+      skills: [{ name: '화려한 일격', od: 4, mult: 2.4, lv: 2, kind: 'dmg' }, { name: '천상의 숨결', od: 6, mult: 0.4, lv: 6, kind: 'aoeheal' }, { name: '천사 강림', od: 8, mult: 2.6, lv: 12, kind: 'aoe' }], unlock: { paladin: 6, divine: 14 } },
+    shadowknight: { name: '그림자 기사', icon: '🌑', grp: 'A', cost: 7, hp: 66, atk: 28, def: 6, mov: 5, rmin: 2, rmax: 4, magic: false, tier: 6, sprite: 'warlock',
+      skills: [{ name: '그림자 붙잡기', od: 4, mult: 2.4, lv: 2, kind: 'dmg' }, { name: '게 끌기', od: 5, mult: 2.2, lv: 6, kind: 'dmg' }, { name: '천사 추락', od: 8, mult: 3.6, lv: 12, kind: 'dmg' }], unlock: { nightmare: 23 } },
+    highpriest: { name: '대사제', icon: '👑', grp: 'H', cost: 7, hp: 68, atk: 14, def: 6, mov: 3, rmin: 1, rmax: 3, magic: true, tier: 6, sprite: 'healer',
+      skills: [{ name: '신의 축복', od: 5, mult: 0.4, lv: 2, kind: 'aoeheal' }, { name: '설득', od: 4, mult: 1.6, lv: 6, kind: 'dmg' }, { name: '기적', od: 8, mult: 0.8, lv: 12, kind: 'aoeheal' }], unlock: { healer: 19, alchemist: 13, divine: 11 } },
+    royalguard: { name: '왕실 근위대', icon: '🏰', grp: 'M', cost: 8, hp: 130, atk: 28, def: 16, mov: 3, rmin: 1, rmax: 2, magic: false, tier: 7, sprite: 'paladin',
+      skills: [{ name: '전송', od: 3, mult: 1.6, lv: 2, kind: 'dmg' }, { name: '수호 방패', od: 5, mult: 0.4, lv: 6, kind: 'selfheal' }, { name: '마법 반사', od: 6, mult: 2.6, lv: 12, kind: 'dmg' }], unlock: { soldier: 30, brave: 22, knight: 22, nightmare: 22, templar: 22, paladin: 22, shadowknight: 22 } },
+    wizard: { name: '위저드', icon: '🧙', grp: 'G', cost: 8, hp: 54, atk: 34, def: 4, mov: 3, rmin: 2, rmax: 4, magic: true, tier: 7, sprite: 'mage',
+      skills: [{ name: '지진', od: 5, mult: 2.2, lv: 2, kind: 'aoe' }, { name: '기습', od: 4, mult: 2.4, lv: 6, kind: 'dmg' }, { name: '유성우', od: 9, mult: 3.4, lv: 12, kind: 'aoe', r: 2 }], unlock: { healer: 30, mage: 30, alchemist: 22, divine: 18, necromancer: 18, summoner: 18, highpriest: 18 } },
   };
-  // 클래스 상성: 키 클래스가 값 클래스에게 강함(+25%)
-  const STRONG = { soldier: 'rogue', rogue: 'mage', mage: 'soldier', archer: 'healer', healer: 'archer', lancer: 'soldier', knight: 'lancer', ranger: 'mage', warlock: 'knight', paladin: 'warlock' };
+  for (const k in CLASSES) CLASSES[k].skill = CLASSES[k].skills[0];
+  // 상성: 근접>민첩>마법>근접, 원거리<->치유
+  const GSTRONG = { M: 'A', A: 'G', G: 'M', R: 'H', H: 'R' };
   const TERRAIN = { '.': { name: '평지', cost: 1, def: 0 }, 'f': { name: '숲', cost: 2, def: 0.2 }, '~': { name: '물', cost: 99, def: 0 } };
 
   const STAGES = [
@@ -35,44 +67,52 @@
     { name: '3. 강변의 수문장', h: ['00000011','00000022','00022022','00022022','00002022','00000011','00000000','00000000'], gold: 140, map: ['........', '..~~~~..', '..~..~..', '..~..~..', '..~~.~..', '.f....f.', '........', '........'],
       player: [[0, 6], [1, 6], [0, 7], [1, 7]], enemy: [['soldier', 2, 6, 2], ['mage', 2, 7, 3], ['healer', 1, 7, 5], ['archer', 2, 7, 1]] },
     { name: '4. 고지대 쟁탈전', h: ['00000000','00111100','01122210','01233210','01233210','01122210','00111100','00000000'], gold: 180, map: ['........', '..f..f..', '........', '...ff...', '...ff...', '........', '..f..f..', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['lancer', 3, 6, 2], ['lancer', 3, 6, 5], ['knight', 3, 7, 3], ['archer', 3, 7, 6]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['brave', 3, 6, 2], ['brave', 3, 6, 5], ['knight', 3, 7, 3], ['archer', 3, 7, 6]] },
     { name: '5. 늪지의 저격수', h: ['00000000','00000000','00110011','00110011','00110011','00110011','00000000','00000000'], gold: 220, map: ['........', '..~..~..', '..~..~..', '........', '........', '..~..~..', '..~..~..', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['ranger', 3, 7, 1], ['ranger', 3, 7, 6], ['soldier', 3, 6, 3], ['soldier', 3, 6, 4]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['sniper', 3, 7, 1], ['sniper', 3, 7, 6], ['soldier', 3, 6, 3], ['soldier', 3, 6, 4]] },
     { name: '6. 어둠의 의식', h: ['00000000','00011000','00122000','00122110','00122110','00022000','00011000','00000000'], gold: 260, map: ['....f...', '.f......', '........', '..f..f..', '..f..f..', '........', '......f.', '...f....'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 3, 6, 3], ['rogue', 3, 6, 6], ['rogue', 3, 7, 1], ['soldier', 3, 7, 4]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['necromancer', 3, 6, 3], ['rogue', 3, 6, 6], ['rogue', 3, 7, 1], ['soldier', 3, 7, 4]] },
     { name: '7. 성기사의 시련', h: ['00000011','00000122','00001222','00012221','00012221','00001222','00000122','00000011'], gold: 300, map: ['........', '....f...', '........', '..f....f', '..f....f', '........', '....f...', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['paladin', 4, 7, 3], ['lancer', 3, 6, 2], ['archer', 3, 6, 5]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['paladin', 4, 7, 3], ['brave', 3, 6, 2], ['archer', 3, 6, 5]] },
     { name: '8. 재기의 관문', h: ['00111100','00122100','01222210','12233221','12233221','01222210','00122100','00111100'], gold: 400, map: ['........', '...ff...', '..f..f..', '........', '........', '..f..f..', '...ff...', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 5, 7, 3], ['knight', 4, 6, 3], ['ranger', 4, 7, 5], ['rogue', 4, 6, 4]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['necromancer', 5, 7, 3], ['knight', 4, 6, 3], ['sniper', 4, 7, 5], ['rogue', 4, 6, 4]] },
     { name: '9. 쌍봉 요새', h: ['00000000','00122100','01233210','00122100','00122100','01233210','00122100','00000000'], gold: 440, map: ['........', '........', '...ff...', '........', '........', '...ff...', '........', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['knight', 6, 6, 3], ['archer', 6, 7, 2], ['archer', 6, 7, 5], ['lancer', 6, 6, 5]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['knight', 6, 6, 3], ['archer', 6, 7, 2], ['archer', 6, 7, 5], ['brave', 6, 6, 5]] },
     { name: '10. 물길 삼거리', h: ['00000111','00000111','00000122','00000122','00000122','00000111','00000111','00000000'], gold: 480, map: ['........', '...~~...', '...~~...', '........', '........', '...~~...', '...~~...', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['ranger', 5, 7, 2], ['mage', 5, 6, 3], ['soldier', 6, 6, 4], ['soldier', 6, 7, 5]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['sniper', 5, 7, 2], ['mage', 5, 6, 3], ['soldier', 6, 6, 4], ['soldier', 6, 7, 5]] },
     { name: '11. 숲의 매복', h: ['00000011','00000111','00011122','00111122','00111122','00011122','00000111','00000011'], gold: 520, map: ['........', '.ff..ff.', '.ff..ff.', '........', '........', '.ff..ff.', '.ff..ff.', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['rogue', 6, 6, 2], ['rogue', 6, 6, 5], ['archer', 5, 7, 3], ['lancer', 5, 7, 4]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['rogue', 6, 6, 2], ['rogue', 6, 6, 5], ['archer', 5, 7, 3], ['brave', 5, 7, 4]] },
     { name: '12. 재기의 성문', h: ['00011222','00112222','01122233','01122233','01122233','00112222','00011222','00000111'], gold: 600, map: ['........', '...ff...', '..f..f..', '........', '........', '..f..f..', '...ff...', '........'],
-      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 6, 7, 3], ['knight', 6, 6, 3], ['lancer', 6, 6, 5], ['archer', 6, 7, 5]] },
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['necromancer', 6, 7, 3], ['knight', 6, 6, 3], ['brave', 6, 6, 5], ['archer', 6, 7, 5]] },
   ];
 
-  const lvScale = (lv) => 1 + (lv - 1) * 0.1;
+
+  const lvScale = (lv) => 1 + (lv - 1) * 0.08;
   function newSave() {
-    return { gold: 100, cleared: {}, rank: 0, rp: 0, costCap: 8, levels: { soldier: 1, archer: 1, rogue: 0, healer: 0, mage: 0 }, squad: ['soldier', 'archer', 'soldier', 'archer'] };
+    const levels = {}; for (const k in CLASSES) levels[k] = 0; levels.soldier = 1; levels.archer = 1;
+    return { gold: 100, cleared: {}, rank: 0, rp: 0, costCap: 8, levels, squad: ['soldier', 'archer', 'soldier', 'archer'] };
   }
   function isUnlocked(save, id) {
     const u = CLASSES[id].unlock; if (!u) return true;
     return Object.keys(u).every((k) => (k === 'rank' ? (save.rank || 0) : (save.levels[k] || 0)) >= u[k]);
   }
-  function levelCost(save, id) { return 40 + 30 * (save.levels[id] || 0); }
+  function levelCost(save, id) { const l = save.levels[id] || 0; return Math.round(30 + 4 * l + 0.1 * l * l); }
   function levelUp(save, id) {
     if (!isUnlocked(save, id)) return false;
     const c = levelCost(save, id); if (save.gold < c) return false;
-    if ((save.levels[id] || 0) >= 10) return false;
+    if ((save.levels[id] || 0) >= MAXLV) return false;
     save.gold -= c; save.levels[id] = (save.levels[id] || 0) + 1; return true;
   }
   function squadCost(squad) { return squad.reduce((s, id) => s + CLASSES[id].cost, 0); }
   function squadValid(save) {
     return save.squad.length > 0 && squadCost(save.squad) <= save.costCap && save.squad.every((id) => isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
   }
+  // 스킬 선택: false=일반공격, true=첫 스킬, 숫자=스킬 인덱스, 객체=스킬
+  function getSkill(u, sk) {
+    if (!sk && sk !== 0) return null; if (typeof sk === 'object') return sk;
+    const s = CLASSES[u.id].skills; return sk === true ? s[0] : s[sk] || null;
+  }
+  const isHeal = (s) => s && (s.kind === 'heal' || s.kind === 'aoeheal');
 
   function makeUnit(id, lv, team, x, y) {
     const c = CLASSES[id], s = lvScale(lv);
@@ -105,12 +145,13 @@
     return Object.keys(best).map((k) => k.split(',').map(Number)).filter(([x, y]) => !at(b, x, y) || (x === u.x && y === u.y));
   }
   function range(u, skill) {
-    const c = CLASSES[u.id]; return [c.rmin, c.rmax + (skill && c.skill.rmaxBonus ? c.skill.rmaxBonus : 0)];
+    const c = CLASSES[u.id], s = getSkill(u, skill); return [c.rmin, c.rmax + (s && s.rmaxBonus ? s.rmaxBonus : 0)];
   }
   function targets(b, u, skill) {
-    const [mn, mx0] = range(u, skill), heal = skill && CLASSES[u.id].skill.kind === 'heal', melee = CLASSES[u.id].rmax === 1;
+    const s = getSkill(u, skill), [mn, mx0] = range(u, skill), heal = isHeal(s), melee = CLASSES[u.id].rmax <= 2 && CLASSES[u.id].rmin === 1 && CLASSES[u.id].rmax === 1;
     return b.units.filter((t) => {
       if (t.hp <= 0 || (heal ? t.team !== u.team : t.team === u.team)) return false;
+      if (s && s.kind === 'selfheal') return t === u;
       const dh = hgt(b, u.x, u.y) - hgt(b, t.x, t.y), d = dist(u, t.x, t.y);
       if (!heal && melee && Math.abs(dh) > 1) return false; // 근접은 단차 2 이상이면 닿지 않음
       const mx = mx0 + (!heal && !melee && dh >= 1 ? 1 : 0); // 원거리는 고지에서 사거리 +1
@@ -118,8 +159,8 @@
     });
   }
   function calcDmg(b, a, t, mult) {
-    const c = CLASSES[a.id]; let d = (a.atk * mult) - t.def * 0.5 * (c.magic ? 0.5 : 1) - 0; // 마법은 방어 일부 무시
-    if (STRONG[a.id] === t.id) d *= 1.25; if (STRONG[t.id] === a.id) d *= 0.85;
+    const c = CLASSES[a.id]; let d = (a.atk * mult) - t.def * 0.5 * (c.magic ? 0.5 : 1);
+    if (GSTRONG[c.grp] === CLASSES[t.id].grp) d *= 1.25; if (GSTRONG[CLASSES[t.id].grp] === c.grp) d *= 0.85;
     d *= 1 - TERRAIN[b.map[t.y][t.x]].def;
     d *= 1 + 0.1 * Math.max(-2, Math.min(2, hgt(b, a.x, a.y) - hgt(b, t.x, t.y))); // 고지 +10%/단, 최대 ±20%
     return Math.max(1, Math.round(d));
@@ -129,19 +170,24 @@
     b.od[t.team] += Math.ceil(d / 10); // 피격 시 오드 충전
     b.log.push(`${CLASSES[a.id].name} -> ${CLASSES[t.id].name} ${d}`); return d;
   }
-  // action: {unit, to:[x,y], kind:'attack'|'skill'|'wait', target:unit}
+  // action: {unit, to:[x,y], kind:'attack'|'skill'|'wait', skill:index, target:unit}
   function act(b, a) {
     const u = a.unit; if (b.over || u.done || u.team !== b.turn) return false;
     if (a.to && !reachable(b, u).some(([x, y]) => x === a.to[0] && y === a.to[1])) return false;
-    if (a.to) { u.x = a.to[0]; u.y = a.to[1]; }
     const c = CLASSES[u.id];
     if (a.kind === 'attack' || a.kind === 'skill') {
-      const sk = a.kind === 'skill'; if (!a.target || !targets(b, u, sk).includes(a.target)) return false;
-      if (sk) { if (u.lv < c.skill.lv || b.od[u.team] < c.skill.od) return false; b.od[u.team] -= c.skill.od; }
-      if (sk && c.skill.kind === 'heal') { const h = Math.round(a.target.maxhp * c.skill.mult); a.target.hp = Math.min(a.target.maxhp, a.target.hp + h); }
-      else if (sk && c.skill.kind === 'aoe') b.units.filter((t) => t.hp > 0 && t.team !== u.team && dist(a.target, t.x, t.y) <= 1).forEach((t) => hit(b, u, t, c.skill.mult));
-      else hit(b, u, a.target, sk ? c.skill.mult : 1);
-    }
+      const sk = a.kind === 'skill', S = sk ? getSkill(u, a.skill === undefined ? true : a.skill) : null;
+      if (sk && !S) return false;
+      const sx = u.x, sy = u.y; if (a.to) { u.x = a.to[0]; u.y = a.to[1]; }
+      if (!a.target || !targets(b, u, sk ? S : false).includes(a.target)) { u.x = sx; u.y = sy; return false; }
+      if (sk) { if (u.lv < S.lv || b.od[u.team] < S.od) { u.x = sx; u.y = sy; return false; } b.od[u.team] -= S.od; }
+      if (sk && S.kind === 'selfheal') u.hp = Math.min(u.maxhp, u.hp + Math.round(u.maxhp * S.mult));
+      else if (sk && S.kind === 'heal') { a.target.hp = Math.min(a.target.maxhp, a.target.hp + Math.round(a.target.maxhp * S.mult)); }
+      else if (sk && S.kind === 'aoeheal') b.units.filter((t) => t.hp > 0 && t.team === u.team && dist(a.target, t.x, t.y) <= (S.r || 1)).forEach((t) => { t.hp = Math.min(t.maxhp, t.hp + Math.round(t.maxhp * S.mult)); });
+      else if (sk && S.kind === 'aoe') b.units.filter((t) => t.hp > 0 && t.team !== u.team && dist(a.target, t.x, t.y) <= (S.r || 1)).forEach((t) => hit(b, u, t, S.mult));
+      else if (sk && S.kind === 'drain') { const d = hit(b, u, a.target, S.mult); u.hp = Math.min(u.maxhp, u.hp + Math.round(d * 0.5)); }
+      else hit(b, u, a.target, sk ? S.mult : 1);
+    } else if (a.to) { u.x = a.to[0]; u.y = a.to[1]; }
     u.done = true; checkOver(b);
     if (!b.over && alive(b, b.turn).every((x) => x.done)) endTurn(b);
     return true;
@@ -154,7 +200,6 @@
     if (!alive(b, other).some((x) => !x.done)) b.units.forEach((x) => (x.done = false));
     b.turn = other; b.count++; b.od[other] += 1; // 턴마다 소량 충전
   }
-  // 한 기만 행동 후 턴 교대
   const _act = act;
   function actOne(b, a) { const ok = _act(b, a); if (ok && !b.over && b.turn === a.unit.team) endTurn(b); return ok; }
 
@@ -164,24 +209,27 @@
       for (const [x, y] of reachable(b, u)) {
         const saved = [u.x, u.y]; u.x = x; u.y = y;
         const c = CLASSES[u.id];
-        const opts = [{ kind: 'attack' }];
-        if (u.lv >= c.skill.lv && b.od[team] >= c.skill.od) opts.push({ kind: 'skill' });
+        const opts = [{ kind: 'attack', skill: false }];
+        c.skills.forEach((S, i) => { if (u.lv >= S.lv && b.od[team] >= S.od) opts.push({ kind: 'skill', skill: i, S }); });
         for (const o of opts) {
-          for (const t of targets(b, u, o.kind === 'skill')) {
-            let sc;
-            if (o.kind === 'skill' && c.skill.kind === 'heal') sc = (t.maxhp - t.hp) * 1.2 - 10;
+          for (const t of targets(b, u, o.kind === 'skill' ? o.S : false)) {
+            let sc; const S = o.S;
+            if (S && S.kind === 'selfheal') sc = (u.maxhp - u.hp) * 1.2 - 10;
+            else if (S && S.kind === 'heal') sc = (t.maxhp - t.hp) * 1.2 - 10;
+            else if (S && S.kind === 'aoeheal') sc = b.units.filter((v) => v.hp > 0 && v.team === team && dist(t, v.x, v.y) <= (S.r || 1)).reduce((s, v) => s + (v.maxhp - v.hp), 0) * 0.9 - 10;
             else {
-              const m = o.kind === 'skill' ? c.skill.mult : 1; const d = Math.min(t.hp, calcDmg(b, u, t, m));
-              sc = d + (d >= t.hp ? 40 : 0) - (o.kind === 'skill' ? c.skill.od * 2 : 0);
-              if (o.kind === 'skill' && c.skill.kind === 'aoe') sc += 10;
+              const m = S ? S.mult : 1; const d = Math.min(t.hp, calcDmg(b, u, t, m));
+              sc = d + (d >= t.hp ? 40 : 0) - (S ? S.od * 2 : 0);
+              if (S && S.kind === 'aoe') sc += 10 + 8 * b.units.filter((v) => v.hp > 0 && v.team !== team && v !== t && dist(t, v.x, v.y) <= (S.r || 1)).length;
+              if (S && S.kind === 'drain') sc += 6;
             }
-            if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, target: t };
+            if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, skill: o.skill, target: t };
           }
         }
         u.x = saved[0]; u.y = saved[1];
       }
     }
-    if (best) return { unit: best.unit, to: best.to, kind: best.kind, target: best.target };
+    if (best) return { unit: best.unit, to: best.to, kind: best.kind, skill: best.skill, target: best.target };
     // 공격 불가: 가장 가까운 적에게 접근
     const foes = alive(b, team === 'P' ? 'E' : 'P'); let mv = null;
     for (const u of mine) for (const [x, y] of reachable(b, u)) {
@@ -218,6 +266,6 @@
     return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

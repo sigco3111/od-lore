@@ -13,6 +13,7 @@ const KEY = 'od-lore-save-v1';
 const save = (() => { try { return C.migrate(JSON.parse(localStorage.getItem(KEY)) || C.newSave()); } catch (e) { return C.newSave(); } })();
 const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
 if (hp.get('squad')) { save.squad = hp.get('squad').split(','); const lv = +(hp.get('slv') || 8); save.squad.forEach((id) => (save.levels[id] = lv)); save.costCap = 99; } // dev 캡처용
+let skI = 0;
 const B = C.newBattle(save, stage, hp.has('ch'));
 const HASH = (x, y, s = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (s * 83492791); h = (h ^ (h >>> 13)) * 0x5bd1e995; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 
@@ -134,8 +135,11 @@ for (const [x, y] of water) {
 // ===== 유닛 비주얼 =====
 const UNIT_H = 1.12;
 const spriteTex = {};
-for (const cls of ['soldier', 'archer', 'rogue', 'healer', 'mage', 'knight', 'lancer', 'ranger', 'warlock', 'paladin']) for (const t of ['p', 'e']) {
-  const k = `${cls}_${t}`, tx = tl.load(`assets/sprites/${k}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteTex[k] = tx;
+const spriteFile = {};
+for (const cls of Object.keys(C.CLASSES)) for (const t of ['p', 'e']) {
+  const k = `${cls}_${t}`, f = `${C.CLASSES[cls].sprite}_${t}`;
+  if (!spriteFile[f]) { const tx = tl.load(`assets/sprites/${f}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteFile[f] = tx; }
+  spriteTex[k] = spriteFile[f];
 }
 // 공격 이펙트 시트 (CC-BY 3.0 Clint Bellanger): 8열 프레임 x 8행 방향 (행: W,NW,N,NE,E,SE,S,SW)
 const fxTex = {};
@@ -339,12 +343,12 @@ async function animProjectile(a, tx, ty, color, cls) {
   coreGeo.setDrawRange(0, 0); glowGeo.setDrawRange(0, 0);
   world.add(core); world.add(glow);
   // 탄두: 클래스별 이펙트 스프라이트(마법=화염구, 궁수계=고드름), 없으면 글로우 볼
-  const fx = cls && C.CLASSES[cls] ? (C.CLASSES[cls].magic ? 'fireball' : (cls === 'archer' || cls === 'ranger' ? 'icicle' : null)) : null;
+  const fx = cls && C.CLASSES[cls] ? (C.CLASSES[cls].magic ? 'fireball' : (C.CLASSES[cls].grp === 'R' ? 'icicle' : null)) : null;
   let ball, ballTex = null;
   if (fx) {
     const base = fxTex[fx]; ballTex = base.image ? base.clone() : base; ballTex.needsUpdate = true; ballTex.repeat.set(1 / 8, 1 / 8);
     ball = new THREE.Sprite(new THREE.SpriteMaterial({ map: ballTex, transparent: true, depthWrite: false }));
-    if (cls === 'warlock') ball.material.color.set(0xc07bff); // 암흑폭발: 보라 틴트
+    if (['necromancer', 'nightmare', 'summoner'].includes(cls)) ball.material.color.set(0xc07bff); // 암흑폭발: 보라 틴트
     ball.scale.set(0.85, 0.85, 1);
   } else {
     ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
@@ -453,9 +457,10 @@ function refreshUi() {
   const u = sel.unit, c = C.CLASSES[u.id];
   const mk = (t, f, d) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!d; b.onclick = f; ui.acts.appendChild(b); };
   mk('공격', () => { tgts = C.targets(B, u, false); mode = 'atk'; showHl(tgts.map((t) => [t.x, t.y]), hlRed); refreshUi(); }, !C.targets(B, u, false).length);
-  const heal = c.skill.kind === 'heal';
-  const okSk = u.lv >= c.skill.lv && B.od.P >= c.skill.od && C.targets(B, u, true).length;
-  mk(`${c.skill.name} (OD${c.skill.od})`, () => { tgts = C.targets(B, u, true); mode = 'skill'; showHl(tgts.map((t) => [t.x, t.y]), heal ? hlGreen : hlRed); refreshUi(); }, !okSk);
+  c.skills.forEach((S, i) => {
+    const heal = C.isHeal(S), okSk = u.lv >= S.lv && B.od.P >= S.od && C.targets(B, u, S).length;
+    mk(`${S.name} (OD${S.od})`, () => { skI = i; tgts = C.targets(B, u, S); mode = 'skill'; showHl(tgts.map((t) => [t.x, t.y]), heal ? hlGreen : hlRed); refreshUi(); }, !okSk);
+  });
   mk('대기', () => exec({ unit: u, to: null, kind: 'wait' }));
   mk('이동 취소', () => { u.x = sel.ux; u.y = sel.uy; snapUnit(u); sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; refreshUi(); });
   ui.acts.style.display = 'flex';
@@ -477,8 +482,8 @@ async function exec(a) { // 행동 실행 + 연출
   if (path && path.length > 1) await animMove(u, path);
   else snapUnit(u);
   if (a.kind === 'attack' || a.kind === 'skill') {
-    const c = C.CLASSES[u.id], heal = a.kind === 'skill' && c.skill.kind === 'heal';
-    const melee = c.rmax === 1;
+    const c = C.CLASSES[u.id], heal = a.kind === 'skill' && C.isHeal(C.getSkill(u, a.skill === undefined ? true : a.skill));
+    const melee = c.rmax === 1 || (c.grp === 'M' && !(a.kind === 'skill' && C.getSkill(u, a.skill === undefined ? true : a.skill).rmaxBonus));
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
     else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, a.kind === 'skill' ? 0xff9a3d : 0xc07bff, u.id);
@@ -512,7 +517,7 @@ function onTile(x, y) {
     sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; return refreshUi();
   }
   if ((mode === 'atk' || mode === 'skill') && sel) {
-    if (u && tgts.includes(u)) return exec({ unit: sel.unit, to: null, kind: mode === 'atk' ? 'attack' : 'skill', target: u });
+    if (u && tgts.includes(u)) return exec({ unit: sel.unit, to: null, kind: mode === 'atk' ? 'attack' : 'skill', skill: skI, target: u });
     mode = 'choose'; setGuide(null); showHl([]); return refreshUi();
   }
   if (u && u.team === 'P' && !u.done) return pickUnit(u);
@@ -526,7 +531,7 @@ function onHover(x, y) {
   } else if ((mode === 'atk' || mode === 'skill') && sel) {
     const t = C.at(B, x, y);
     if (t && tgts.includes(t)) {
-      const heal = mode === 'skill' && C.CLASSES[sel.unit.id].skill.kind === 'heal';
+      const heal = mode === 'skill' && C.isHeal(C.getSkill(sel.unit, skI));
       attackArc(sel.unit, x, y, heal ? 0x53e08a : mode === 'skill' ? 0xff9a3d : 0xffe08a);
     } else setGuide(null);
   }

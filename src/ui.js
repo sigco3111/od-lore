@@ -2,13 +2,13 @@
   const C = window.Core, $ = document.getElementById('screen'), KEY = 'od-lore-save-v1';
   let save = (() => { try { return C.migrate(JSON.parse(localStorage.getItem(KEY)) || C.newSave()); } catch (e) { return C.newSave(); } })();
   const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
-  let B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
+  let skI = 0, B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
   const TW = 72, TH = 41, HZ = 21, SIDE = 42, SPH = 83, OX = 8 * 36 + 10, OY = 76, CW = 8 * 72 + 20, CH = 76 + 14 * 20.5 + 83 + 12, PLAIN = location.hash.indexOf('plain') >= 0;
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
     const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어 · 도전 보상 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button>${save.cleared[i] ? `<button data-ch="${i}">도전</button><button data-ch3="${i}">도전3D</button>` : ''}<button data-st3="${i}">3D</button></div>`).join('');
-    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>랭크 ${save.rank || 0} (${save.rp || 0}/${C.rankNeed(save.rank || 0)} RP)</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 10개 · 스테이지 12개.</p>`);
+    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>랭크 ${save.rank || 0} (${save.rp || 0}/${C.rankNeed(save.rank || 0)} RP)</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 25개 · 스테이지 12개.</p>`);
     $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
@@ -16,11 +16,12 @@
     $.querySelectorAll('[data-ch3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.ch3 + '&ch=1'; }));
     $.querySelectorAll('[data-st3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.st3; }));
   }
+  const c0 = (id) => C.CLASSES[id].name[0];
   function req(u) { return Object.keys(u).map((k) => (k === 'rank' ? `랭크 ${u[k]}` : `${C.CLASSES[k].name} Lv${u[k]}`)).join(' + '); }
   function grow() {
     const rows = Object.keys(C.CLASSES).map((id) => {
       const c = C.CLASSES[id], un = C.isUnlocked(save, id), lv = save.levels[id] || 0;
-      return `<div class="card row ${un ? '' : 'lock'}"><span style="font-size:22px">${c.icon}</span><b>${c.name}</b><span class="muted">Lv${lv} · 코스트 ${c.cost} · HP${c.hp} 공${c.atk} 방${c.def} 이동${c.mov} 사거리${c.rmin}-${c.rmax}</span><span class="muted" style="flex:1">${c.skill.name}(오드 ${c.skill.od}, Lv${c.skill.lv}~)${un ? '' : ' · 해금: ' + req(c.unlock)}</span><button data-g="${id}" ${un && lv < 10 && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '레벨업' : '해금'} ${C.levelCost(save, id)}G</button></div>`;
+      return `<div class="card row ${un ? '' : 'lock'}"><span style="font-size:22px">${c.icon}</span><b>${c.name}</b><span class="muted">Lv${lv} · 코스트 ${c.cost} · HP${c.hp} 공${c.atk} 방${c.def} 이동${c.mov} 사거리${c.rmin}-${c.rmax}</span><span class="muted" style="flex:1">${c.skills.map((s) => `${s.name}(오드${s.od}, Lv${s.lv})`).join(' / ')}${un ? '' : ' · 해금: ' + req(c.unlock)}</span><button data-g="${id}" ${un && lv < C.MAXLV && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '레벨업' : '해금'} ${C.levelCost(save, id)}G</button></div>`;
     }).join('');
     h(`<div class="card row"><button id="back">← 돌아가기</button><span>💰 ${save.gold}G</span></div><h3>클래스 육성</h3>${rows}`);
     $.querySelector('#back').onclick = menu;
@@ -65,7 +66,7 @@
       if (reach.some(([a, b]) => a === x && b === y)) { sel.to = [x, y]; sel.ux = sel.unit.x; sel.uy = sel.unit.y; mode = 'choose'; ghostMove(); }
       else if (u && u.team === 'P' && !u.done) pickUnit(u); else { sel = null; mode = null; }
     } else if (mode === 'atk' || mode === 'skill') {
-      if (u && tgts.includes(u)) { C.act(B, { unit: sel.unit, to: null, kind: mode === 'atk' ? 'attack' : 'skill', target: u }); sel = null; mode = null; draw(); return loop(); }
+      if (u && tgts.includes(u)) { C.act(B, { unit: sel.unit, to: null, kind: mode === 'atk' ? 'attack' : 'skill', skill: skI, target: u }); sel = null; mode = null; draw(); return loop(); }
       mode = 'choose';
     } else if (u && u.team === 'P' && !u.done) pickUnit(u);
     else { sel = null; mode = null; }
@@ -78,8 +79,10 @@
     if (!sel || mode === 'move') return;
     const u = sel.unit, c = C.CLASSES[u.id], mk = (t, f, d) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!d; b.onclick = f; el.appendChild(b); };
     mk('공격', () => { tgts = C.targets(B, u, false); mode = 'atk'; draw(); }, !C.targets(B, u, false).length);
-    const okSk = u.lv >= c.skill.lv && B.od.P >= c.skill.od && C.targets(B, u, true).length;
-    mk(`${c.skill.name} (OD${c.skill.od})`, () => { tgts = C.targets(B, u, true); mode = 'skill'; draw(); }, !okSk);
+    c.skills.forEach((S, i) => {
+      const okSk = u.lv >= S.lv && B.od.P >= S.od && C.targets(B, u, S).length;
+      mk(`${S.name} (OD${S.od})`, () => { skI = i; tgts = C.targets(B, u, S); mode = 'skill'; draw(); }, !okSk);
+    });
     mk('대기', () => { C.act(B, { unit: u, to: null, kind: 'wait' }); sel = null; mode = null; draw(); loop(); });
     mk('이동 취소', () => { u.x = sel.ux; u.y = sel.uy; sel = null; mode = null; draw(); });
   }
@@ -118,7 +121,7 @@
       if (t === 'f') { g.fillStyle = '#1f4d25'; poly(g, [[sx, sy - 8], [sx + 16, sy + 26], [sx - 16, sy + 26]], '#1f5a2a'); poly(g, [[sx, sy - 22], [sx + 12, sy + 8], [sx - 12, sy + 8]], '#2a7a38'); }
       const u = C.at(B, x, y);
       if (u) {
-        const c = PLAIN ? { icon: { soldier: 'S', archer: 'A', rogue: 'R', healer: 'H', mage: 'M', knight: 'K', lancer: 'L', ranger: 'N', warlock: 'W', paladin: 'P' }[u.id] } : C.CLASSES[u.id], cx = sx, cy = sy + TH / 2 - 22;
+        const c = PLAIN ? { icon: c0(u.id) } : C.CLASSES[u.id], cx = sx, cy = sy + TH / 2 - 22;
         g.globalAlpha = u.done && u.team === 'P' ? 0.5 : 1;
         g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(cx, sy + TH / 2 + 2, 18, 8, 0, 0, 7); g.fill();
         g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
