@@ -499,6 +499,28 @@ function preloadFx() { // 전투 시작 시 출전 유닛의 스킬 이펙트를
   for (const u of B.units) for (const S of C.CLASSES[u.id].skills || []) { const f = fxFor(u, S); seen.add(f.hit); if (f.charge) seen.add(f.charge); }
   seen.forEach((id) => fxSheet(id));
 }
+// ===== 필살기 컷인: 클래스의 최상위 스킬(OD 4 이상)을 쓸 때 화면 가로 띠로 연출 =====
+function isUlt(u, S) { const ks = C.CLASSES[u.id].skills || []; if (!S || !ks.length) return false; const mx = Math.max(...ks.map((k) => k.od)); return S.od >= 4 && S.od === mx && S === ks.filter((k) => k.od === mx).pop(); }
+function cutIn(u, S, enemy) {
+  const col = '#' + (skillCol(u.id, true)).toString(16).padStart(6, '0'), c = C.CLASSES[u.id], sp = c.sprite + (enemy ? '_e' : '_p'), d = 1000 / speed;
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;left:0;right:0;top:30%;height:34%;z-index:30;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:' + (enemy ? 'flex-start' : 'flex-end');
+  const bg = document.createElement('div');
+  bg.style.cssText = `position:absolute;inset:0;background:linear-gradient(100deg,#05060acc 0%,${col}55 45%,#05060add 100%);border-top:3px solid ${col};border-bottom:3px solid ${col};box-shadow:0 0 40px ${col}88`;
+  const ln = document.createElement('div');
+  ln.style.cssText = `position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 38px,#ffffff14 38px 41px)`;
+  const im = document.createElement('img'); im.src = `assets/sprites/${sp}.png`;
+  im.style.cssText = `position:absolute;${enemy ? 'right' : 'left'}:4%;bottom:-6%;height:150%;image-rendering:auto;filter:drop-shadow(0 0 18px ${col});${enemy ? '' : ''}`;
+  const tx = document.createElement('div');
+  tx.style.cssText = `position:relative;margin:0 6%;text-align:${enemy ? 'left' : 'right'};color:#fff;font:700 clamp(30px,7vw,84px)/1.05 'Gowun Batang','Noto Sans KR',serif;text-shadow:0 0 22px ${col},0 3px 0 #000;letter-spacing:.04em`;
+  tx.innerHTML = `<div style="font:500 clamp(12px,2vw,22px) 'Noto Sans KR',sans-serif;color:${col};letter-spacing:.3em;text-shadow:0 1px 2px #000">${c.name} · 필살기</div>${S.name}`;
+  el.append(bg, ln, im, tx); document.body.appendChild(el);
+  const sl = enemy ? '-100%' : '100%';
+  el.animate([{ transform: `translateX(${sl})`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1, offset: 0.18 }, { transform: 'translateX(0)', opacity: 1, offset: 0.8 }, { transform: `translateX(${enemy ? '40%' : '-40%'})`, opacity: 0 }], { duration: d, easing: 'ease-out' });
+  im.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: d, easing: 'ease-out' });
+  if (window.Snd) { try { Snd.sfx('fire', 0.8); } catch (e) { /* 효과음 실패 무시 */ } }
+  return new Promise((r) => setTimeout(() => { el.remove(); r(); }, d));
+}
 async function animCharge(u, color) { // 스킬 시전 전 기 모으기: 발밑 고리가 올라가며 수축
   const o = unitObjs.get(u); if (!o) return;
   const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -633,6 +655,7 @@ async function exec(a) { // 행동 실행 + 연출
     const SK = a.kind === 'skill' ? C.getSkill(u, a.skill === undefined ? true : a.skill) : null;
     if (SK && SK.name) floatText(u.x, u.y, SK.name, '#ffe9a0', true);
     const FX = SK ? fxFor(u, SK) : null;
+    if (SK && !noui && isUlt(u, SK)) await cutIn(u, SK, u.team === 'E');
     if (SK && !noui) { if (FX.charge) playFx(FX.charge, u.x, u.y, 1.6); await animCharge(u, heal ? 0x6fe89a : skillCol(u.id, true)); }
     if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : (SKCOL[u.id] || 0xff7a3d));
     if (heal) await animHeal(a.target);
@@ -844,3 +867,4 @@ if (hp.has('fxdemo') || hp.has('skdemo')) setTimeout(async () => {
     else for (const S of C.CLASSES[hp.get('skdemo')].skills || []) { const f = fxFor({ id: hp.get('skdemo') }, S); if (f.charge) playFx(f.charge, t.x, t.y, 1.6); await tween(0.4, () => {}); await playFx(f.hit, t.x, t.y, f.w); await tween(0.2, () => {}); }
   }
 }, 4000);
+if (hp.has('cutin')) setTimeout(async () => { const id = hp.get('cutin'), ks = C.CLASSES[id].skills; const S = ks.filter((k) => k.od === Math.max(...ks.map((z) => z.od))).pop(); for (;;) { await cutIn({ id }, S, hp.has('enemy')); await new Promise((r) => setTimeout(r, 700)); } }, 5000); // 캡처 검증용
