@@ -23,3 +23,6 @@
 - 효과음: "80 CC0 RPG SFX" by rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx
 - 효과음: "RPG Audio" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio
 (mp3로 재인코딩해 사용. 카탈로그 메타데이터의 작가 표기와 원 게시 페이지 표기가 달라 원 게시 페이지 기준으로 적음.)
+
+## 스토리 일러스트
+- assets/story/*.jpg (프롤로그, 1~5장, 에필로그): 이 프로젝트를 위해 AI 이미지 생성 도구로 제작했습니다. 외부 에셋이 아닙니다. 스토리 텍스트도 자체 창작입니다.
