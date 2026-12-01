@@ -513,8 +513,8 @@ if (!noui) {
    #odtop{top:6px;width:calc(100vw - 12px);box-sizing:border-box;flex-wrap:wrap;gap:6px;padding:5px 8px;justify-content:center}
    #odinfo{flex-wrap:wrap;gap:8px;justify-content:center;width:100%}.hudt{font-size:15px}.hudod{min-width:70px}
    #odtop button{padding:5px 9px;font-size:12px}
-   #odunit{left:8px;bottom:104px;min-width:0;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px 10px}#odunit .st{flex-wrap:wrap;gap:4px 10px}
-   #odacts{bottom:50px;gap:6px;padding:5px 8px}#odacts button{padding:6px 10px;font-size:12px}
+   #odunit{left:8px;top:92px;bottom:auto;transform:none;min-width:0;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px 10px}#odunit .st{flex-wrap:wrap;gap:4px 10px}
+   #odacts{bottom:50px;gap:6px;padding:5px 8px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);box-sizing:border-box}#odacts button{padding:6px 10px;font-size:12px}
    #odlog{left:62px;transform:none;max-width:calc(100vw - 74px);bottom:12px}
   }
   #odend{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#000a,#000d);z-index:9}
