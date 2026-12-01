@@ -10,6 +10,9 @@
 - 3D 환경광 HDR: Poly Haven, "Qwantani Late Afternoon" 512px (CC0, Kervan 프로젝트 팩 수록본) - https://github.com/Furkiozknn/kervan (assets/env/sky.hdr)
 - 3D 나무·풀·덤불·바위: Kay Lousberg, "KayKit Forest Nature Pack 1.0" (CC0) - https://kaylousberg.itch.io/kaykit-forest (assets/models/nature)
 
+## 캐릭터/몬스터 스프라이트
+- 아군 클래스 25종, 적 전용 다크 스프라이트 25종, 몬스터 35종: 이 프로젝트를 위해 Instinct 에이전트가 AI 이미지 생성으로 제작(assets/sprites). 외부 에셋 아님. 저작권/재사용 조건은 프로젝트 소유자 판단에 따름.
+
 ## 지형 테마 텍스처
 - "50 free textures-2", "50 free textures-3" by rubberduck, CC0. https://opengameart.org/content/50-free-textures-2 , https://opengameart.org/content/50-free-textures-3
 
