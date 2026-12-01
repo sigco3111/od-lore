@@ -299,6 +299,34 @@
   function aiStep(b) { const a = aiPick(b, b.turn); if (!a) { endTurn(b); return false; } return actOne(b, a); }
 
   // 랭크 포인트(RP): 전투 결과로 쌓이고, 임계치를 넘으면 랭크업 -> 코스트 상한 +1. (원작 상세 수치는 추정치)
+  // 업적: 진행도는 세이브에서 계산 (보상 없음, 수집 요소)
+  const cnt = (o) => Object.keys(o || {}).filter((k) => o[k]).length;
+  const sumv = (o) => Object.keys(o || {}).reduce((a, k) => a + o[k], 0);
+  const ACH = [
+    ['첫 승리', '전투에서 처음 승리', (s) => [(s.stats && s.stats.wins) || 0, 1]],
+    ['초원을 벗어나다', '스테이지 5개 클리어', (s) => [cnt(s.cleared), 5]],
+    ['전장의 일원', '스테이지 10개 클리어', (s) => [cnt(s.cleared), 10]],
+    ['재기의 부대', '스테이지 20개 클리어', (s) => [cnt(s.cleared), 20]],
+    ['불꽃과 서리를 넘어', '스테이지 30개 클리어', (s) => [cnt(s.cleared), 30]],
+    ['최후의 시련', '스테이지 40개 전부 클리어', (s) => [cnt(s.cleared), 40]],
+    ['승진', '랭크 5 달성', (s) => [s.rank || 0, 5]],
+    ['지휘관', '랭크 10 달성', (s) => [s.rank || 0, 10]],
+    ['사령관', '랭크 20 달성', (s) => [s.rank || 0, 20]],
+    ['재기의 대장군', '랭크 30(최대) 달성', (s) => [s.rank || 0, 30]],
+    ['클래스 수집가 I', '클래스 5종 해금', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= 1).length, 5]],
+    ['클래스 수집가 II', '클래스 12종 해금', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= 1).length, 12]],
+    ['전직의 끝', '클래스 25종 전부 해금', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= 1).length, 25]],
+    ['숙련자', '클래스 하나를 최대 레벨까지', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= MAXLV).length, 1]],
+    ['마스터', '클래스 5종을 최대 레벨까지', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= MAXLV).length, 5]],
+    ['몬스터 학자 I', '몬스터 10종 조우', (s) => [cnt(s.seen), 10]],
+    ['몬스터 학자 II', '몬스터 35종 전부 조우', (s) => [Object.keys(s.seen || {}).filter((k) => MONSTERS[k]).length, 35]],
+    ['사냥꾼', '적 100기 처치', (s) => [sumv(s.kills), 100]],
+    ['학살자', '적 500기 처치', (s) => [sumv(s.kills), 500]],
+    ['도전자', '도전 모드 5회 승리', (s) => [(s.stats && s.stats.chWins) || 0, 5]],
+    ['백전노장', '전투 100회 승리', (s) => [(s.stats && s.stats.wins) || 0, 100]],
+    ['부자', '골드 10,000 보유', (s) => [s.gold || 0, 10000]],
+  ].map((a, i) => ({ id: 'a' + i, name: a[0], desc: a[1], prog: a[2] }));
+  const achDone = (save) => ACH.filter((a) => { const [c, g] = a.prog(save); return c >= g; }).map((a) => a.id);
   const BASE_CAP = 8, MAX_RANK = 30;
   const rankNeed = (rank) => 30 + 10 * rank;
   function migrate(save) {
@@ -312,8 +340,13 @@
     save.costCap = BASE_CAP + save.rank; return ranked;
   }
   function stageRp(idx) { return 30 + 10 * idx; }
+  function track(save, b) {
+    save.stats = save.stats || { battles: 0, wins: 0, chWins: 0 }; save.seen = save.seen || {}; save.kills = save.kills || {};
+    save.stats.battles++; if (b.over === 'win') { save.stats.wins++; if (b.challenge) save.stats.chWins++; }
+    b.units.forEach((u) => { if (u.team === 'E') { save.seen[u.id] = (save.seen[u.id] || 0) + 1; if (u.hp <= 0) save.kills[u.id] = (save.kills[u.id] || 0) + 1; } });
+  }
   function finish(save, b) {
-    migrate(save);
+    migrate(save); track(save, b);
     const st = STAGES[b.stage], rp0 = stageRp(b.stage);
     if (b.over !== 'win') { const g = Math.round(st.gold * 0.3), rp = Math.round(rp0 * 0.1); save.gold += g; const up = addRp(save, rp); return { gold: g, rp, rankUp: up, first: false }; }
     const first = !save.cleared[b.stage];
@@ -324,6 +357,6 @@
     return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

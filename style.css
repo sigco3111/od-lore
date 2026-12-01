@@ -52,3 +52,4 @@ canvas{width:100%;max-width:900px;background:#2d3a2a;border:2px solid var(--gold
 
 .hudt{font:700 17px 'Gowun Batang',serif;color:#f1d98f}.hudside{padding:2px 10px;border-radius:2px;font-size:12px;font-weight:700;letter-spacing:.1em;margin:0 8px}.hudside.P{background:#1f3a5c;border:1px solid #4a76a8;color:#cfe3ff}.hudside.E{background:#4a1e1a;border:1px solid #a23a32;color:#ffd5cf}
 #acts:empty,#log:empty{display:none}#info{display:flex;align-items:center}
+.cc.achok{border-color:#c9a24a;background:linear-gradient(#34281a,#1f1710)}.cc.achok .nm{color:#f1d98f}

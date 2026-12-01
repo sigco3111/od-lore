@@ -19,8 +19,8 @@
       stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어 · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
     });
     stages += '</div>';
-    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
-    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
+    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
+    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
     $.querySelectorAll('[data-ch]').forEach((b) => (b.onclick = () => start(+b.dataset.ch, true)));
@@ -38,6 +38,23 @@
     h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div></div><h3>클래스 육성</h3><div class="cgrid">${rows}</div>`);
     $.querySelector('#back').onclick = menu;
     $.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { const y = scrollY; C.levelUp(save, b.dataset.g); persist(); grow(); scrollTo(0, y); }));
+  }
+  function codex() {
+    const seen = save.seen || {}, kills = save.kills || {}, ids = Object.keys(C.MONSTERS).sort((a, b) => C.MONSTERS[a].tier - C.MONSTERS[b].tier);
+    const met = ids.filter((k) => seen[k]).length, beat = ids.filter((k) => kills[k]).length;
+    const cards = ids.map((id) => {
+      const c = C.MONSTERS[id], sn = seen[id], kl = kills[id] || 0;
+      const img = `assets/sprites/${c.sprite}.png`;
+      return `<div class="cc ${sn ? '' : 'lock'}"><div class="pt" style="background-image:url(${sn ? img : 'none'});${sn ? '' : 'filter:brightness(0)'}"><i>${sn ? '처치 ' + kl : '미조우'}</i></div><div class="bd"><div class="nm">${sn ? c.name : '???'}<em>${'★'.repeat(c.tier)}</em></div>${kl ? `<div class="stat"><span><b>HP</b>${c.hp}</span><span><b>공</b>${c.atk}</span><span><b>방</b>${c.def}</span><span><b>이동</b>${c.mov}</span><span><b>사거리</b>${c.rmin}-${c.rmax}</span></div><div class="sk">${c.skills.map((s) => s.name).join(' · ')}</div>` : `<div class="sk">${sn ? '처치하면 능력치와 스킬이 기록됩니다.' : '아직 만나지 못했습니다.'}</div>`}</div></div>`;
+    }).join('');
+    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${met} / ${ids.length}</b><span>조우</span></div><div class="st"><b>${beat} / ${ids.length}</b><span>처치 기록</span></div></div><h3>몬스터 도감</h3><div class="cgrid">${cards}</div>`);
+    $.querySelector('#back').onclick = menu;
+  }
+  function ach() {
+    const done = C.achDone(save);
+    const rows = C.ACH.map((a) => { const [c, g] = a.prog(save), ok = done.includes(a.id); return `<div class="cc ${ok ? 'achok' : ''}" style="padding:10px 12px"><div class="bd"><div class="nm">${ok ? '◆ ' : '◇ '}${a.name}</div><div class="sk">${a.desc}</div><div class="ft"><div class="bar"><i style="width:${Math.min(100, c / g * 100)}%"></i></div><span class="muted">${Math.min(c, g).toLocaleString()} / ${g.toLocaleString()}</span></div></div></div>`; }).join('');
+    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${done.length} / ${C.ACH.length}</b><span>달성</span></div></div><h3>업적</h3><div class="cgrid">${rows}</div>`);
+    $.querySelector('#back').onclick = menu;
   }
   function form() {
     const avail = C.PLAYABLE.filter((id) => C.isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
