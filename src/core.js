@@ -3,15 +3,15 @@
   const W = 8, H = 8;
   const CLASSES = {
     soldier: { name: '병사', icon: '🗡️', cost: 2, hp: 60, atk: 14, def: 6, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 1,
-      skill: { name: '강타', ether: 3, mult: 1.8, lv: 2, kind: 'dmg' }, unlock: null },
+      skill: { name: '강타', od: 3, mult: 1.8, lv: 2, kind: 'dmg' }, unlock: null },
     archer: { name: '궁수', icon: '🏹', cost: 2, hp: 44, atk: 13, def: 3, mov: 3, rmin: 2, rmax: 3, magic: false, tier: 1,
-      skill: { name: '관통사격', ether: 3, mult: 1.7, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: null },
+      skill: { name: '관통사격', od: 3, mult: 1.7, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: null },
     rogue: { name: '도적', icon: '🗝️', cost: 3, hp: 46, atk: 16, def: 3, mov: 5, rmin: 1, rmax: 1, magic: false, tier: 2,
-      skill: { name: '급소찌르기', ether: 3, mult: 2.2, lv: 2, kind: 'dmg' }, unlock: { soldier: 3, archer: 2 } },
+      skill: { name: '급소찌르기', od: 3, mult: 2.2, lv: 2, kind: 'dmg' }, unlock: { soldier: 3, archer: 2 } },
     healer: { name: '치유사', icon: '✚', cost: 3, hp: 42, atk: 8, def: 3, mov: 3, rmin: 1, rmax: 2, magic: true, tier: 2,
-      skill: { name: '치유', ether: 3, mult: 0.45, lv: 2, kind: 'heal' }, unlock: { soldier: 2 } },
+      skill: { name: '치유', od: 3, mult: 0.45, lv: 2, kind: 'heal' }, unlock: { soldier: 2 } },
     mage: { name: '마법사', icon: '🔮', cost: 4, hp: 38, atk: 18, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 2,
-      skill: { name: '화염구', ether: 4, mult: 1.5, lv: 2, kind: 'aoe' }, unlock: { archer: 3 } },
+      skill: { name: '화염구', od: 4, mult: 1.5, lv: 2, kind: 'aoe' }, unlock: { archer: 3 } },
   };
   // 클래스 상성: 키 클래스가 값 클래스에게 강함(+25%)
   const STRONG = { soldier: 'rogue', rogue: 'mage', mage: 'soldier', archer: 'healer', healer: 'archer' };
@@ -55,7 +55,7 @@
     const st = STAGES[stageIdx], units = [];
     save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[1], p[0])); });
     st.enemy.forEach((e) => units.push(makeUnit(e[0], e[1], 'E', e[2], e[3])));
-    return { stage: stageIdx, map: st.map, units, turn: 'P', ether: { P: 0, E: 0 }, count: 1, over: null, log: [] };
+    return { stage: stageIdx, map: st.map, units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
   }
   const at = (b, x, y) => b.units.find((u) => u.hp > 0 && u.x === x && u.y === y);
   const alive = (b, team) => b.units.filter((u) => u.hp > 0 && u.team === team);
@@ -89,7 +89,7 @@
   }
   function hit(b, a, t, mult) {
     const d = calcDmg(b, a, t, mult); t.hp = Math.max(0, t.hp - d);
-    b.ether[t.team] += Math.ceil(d / 10); // 피격 시 오드 충전
+    b.od[t.team] += Math.ceil(d / 10); // 피격 시 오드 충전
     b.log.push(`${CLASSES[a.id].name} -> ${CLASSES[t.id].name} ${d}`); return d;
   }
   // action: {unit, to:[x,y], kind:'attack'|'skill'|'wait', target:unit}
@@ -100,7 +100,7 @@
     const c = CLASSES[u.id];
     if (a.kind === 'attack' || a.kind === 'skill') {
       const sk = a.kind === 'skill'; if (!a.target || !targets(b, u, sk).includes(a.target)) return false;
-      if (sk) { if (u.lv < c.skill.lv || b.ether[u.team] < c.skill.ether) return false; b.ether[u.team] -= c.skill.ether; }
+      if (sk) { if (u.lv < c.skill.lv || b.od[u.team] < c.skill.od) return false; b.od[u.team] -= c.skill.od; }
       if (sk && c.skill.kind === 'heal') { const h = Math.round(a.target.maxhp * c.skill.mult); a.target.hp = Math.min(a.target.maxhp, a.target.hp + h); }
       else if (sk && c.skill.kind === 'aoe') b.units.filter((t) => t.hp > 0 && t.team !== u.team && dist(a.target, t.x, t.y) <= 1).forEach((t) => hit(b, u, t, c.skill.mult));
       else hit(b, u, a.target, sk ? c.skill.mult : 1);
@@ -115,7 +115,7 @@
     if (b.over) return;
     const other = b.turn === 'P' ? 'E' : 'P';
     if (!alive(b, other).some((x) => !x.done)) b.units.forEach((x) => (x.done = false));
-    b.turn = other; b.count++; b.ether[other] += 1; // 턴마다 소량 충전
+    b.turn = other; b.count++; b.od[other] += 1; // 턴마다 소량 충전
   }
   // 한 기만 행동 후 턴 교대
   const _act = act;
@@ -128,14 +128,14 @@
         const saved = [u.x, u.y]; u.x = x; u.y = y;
         const c = CLASSES[u.id];
         const opts = [{ kind: 'attack' }];
-        if (u.lv >= c.skill.lv && b.ether[team] >= c.skill.ether) opts.push({ kind: 'skill' });
+        if (u.lv >= c.skill.lv && b.od[team] >= c.skill.od) opts.push({ kind: 'skill' });
         for (const o of opts) {
           for (const t of targets(b, u, o.kind === 'skill')) {
             let sc;
             if (o.kind === 'skill' && c.skill.kind === 'heal') sc = (t.maxhp - t.hp) * 1.2 - 10;
             else {
               const m = o.kind === 'skill' ? c.skill.mult : 1; const d = Math.min(t.hp, calcDmg(b, u, t, m));
-              sc = d + (d >= t.hp ? 40 : 0) - (o.kind === 'skill' ? c.skill.ether * 2 : 0);
+              sc = d + (d >= t.hp ? 40 : 0) - (o.kind === 'skill' ? c.skill.od * 2 : 0);
               if (o.kind === 'skill' && c.skill.kind === 'aoe') sc += 10;
             }
             if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, target: t };

@@ -17,7 +17,7 @@
   function grow() {
     const rows = Object.keys(C.CLASSES).map((id) => {
       const c = C.CLASSES[id], un = C.isUnlocked(save, id), lv = save.levels[id] || 0;
-      return `<div class="card row ${un ? '' : 'lock'}"><span style="font-size:22px">${c.icon}</span><b>${c.name}</b><span class="muted">Lv${lv} · 코스트 ${c.cost} · HP${c.hp} 공${c.atk} 방${c.def} 이동${c.mov} 사거리${c.rmin}-${c.rmax}</span><span class="muted" style="flex:1">${c.skill.name}(오드 ${c.skill.ether}, Lv${c.skill.lv}~)${un ? '' : ' · 해금: ' + req(c.unlock)}</span><button data-g="${id}" ${un && lv < 10 && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '레벨업' : '해금'} ${C.levelCost(save, id)}G</button></div>`;
+      return `<div class="card row ${un ? '' : 'lock'}"><span style="font-size:22px">${c.icon}</span><b>${c.name}</b><span class="muted">Lv${lv} · 코스트 ${c.cost} · HP${c.hp} 공${c.atk} 방${c.def} 이동${c.mov} 사거리${c.rmin}-${c.rmax}</span><span class="muted" style="flex:1">${c.skill.name}(오드 ${c.skill.od}, Lv${c.skill.lv}~)${un ? '' : ' · 해금: ' + req(c.unlock)}</span><button data-g="${id}" ${un && lv < 10 && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '레벨업' : '해금'} ${C.levelCost(save, id)}G</button></div>`;
     }).join('');
     h(`<div class="card row"><button id="back">← 돌아가기</button><span>💰 ${save.gold}G</span></div><h3>클래스 육성</h3>${rows}`);
     $.querySelector('#back').onclick = menu;
@@ -74,8 +74,8 @@
     if (!sel || mode === 'move') return;
     const u = sel.unit, c = C.CLASSES[u.id], mk = (t, f, d) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!d; b.onclick = f; el.appendChild(b); };
     mk('공격', () => { tgts = C.targets(B, u, false); mode = 'atk'; draw(); }, !C.targets(B, u, false).length);
-    const okSk = u.lv >= c.skill.lv && B.ether.P >= c.skill.ether && C.targets(B, u, true).length;
-    mk(`${c.skill.name} (OD${c.skill.ether})`, () => { tgts = C.targets(B, u, true); mode = 'skill'; draw(); }, !okSk);
+    const okSk = u.lv >= c.skill.lv && B.od.P >= c.skill.od && C.targets(B, u, true).length;
+    mk(`${c.skill.name} (OD${c.skill.od})`, () => { tgts = C.targets(B, u, true); mode = 'skill'; draw(); }, !okSk);
     mk('대기', () => { C.act(B, { unit: u, to: null, kind: 'wait' }); sel = null; mode = null; draw(); loop(); });
     mk('이동 취소', () => { u.x = sel.ux; u.y = sel.uy; sel = null; mode = null; draw(); });
   }
@@ -96,7 +96,7 @@
       g.fillStyle = '#222'; g.fillRect(u.x * CS + 6, u.y * CS + CS - 10, CS - 12, 6); g.fillStyle = '#4fc27a'; g.fillRect(u.x * CS + 6, u.y * CS + CS - 10, (CS - 12) * u.hp / u.maxhp, 6);
       g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.fillText('Lv' + u.lv + ' ' + u.hp, cx, u.y * CS + 14); g.globalAlpha = 1;
     });
-    document.getElementById('info').textContent = `턴 ${B.count} · ${B.turn === 'P' ? (auto ? '아군(위임)' : '아군 차례') : '적 차례'} · 오드 ${B.ether.P} (적 ${B.ether.E})`;
+    document.getElementById('info').textContent = `턴 ${B.count} · ${B.turn === 'P' ? (auto ? '아군(위임)' : '아군 차례') : '적 차례'} · 오드 ${B.od.P} (적 ${B.od.E})`;
     document.getElementById('log').textContent = B.log.slice(-6).join(' | '); actions();
   }
   menu();
