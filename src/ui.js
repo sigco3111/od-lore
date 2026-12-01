@@ -6,9 +6,19 @@
   let OX = 298, CW = 596, CH = 458; const TW = 72, TH = 41, HZ = 21, SIDE = 42, SPH = 83, OY = 76, PLAIN = location.hash.indexOf('plain') >= 0;
   const h = (s) => { $.innerHTML = s; };
 
+  const THBG = { grass: 'autumn_top', autumn: 'autumn_top', swamp: 'swamp_top', dungeon: 'dungeon_top', snow: 'snow_top', desert: 'desert_top', lava: 'lava_top' };
+  const CHAP = ['제1장 · 재기의 서막', '제2장 · 어둠의 잔재', '제3장 · 균열의 땅', '제4장 · 불과 서리', '제5장 · 최후의 시련'];
+  const pt = (id) => `assets/sprites/${C.CLASSES[id].sprite}_p.png`;
+  const res = () => `<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span>`;
   function menu() {
-    const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어 · 도전 보상 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button>${save.cleared[i] ? `<button data-ch="${i}">도전</button><button data-ch3="${i}">도전3D</button>` : ''}<button data-st3="${i}">3D</button></div>`).join('');
-    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>랭크 ${save.rank || 0} (${save.rp || 0}/${C.rankNeed(save.rank || 0)} RP)</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 25개 · 스테이지 12개.</p>`);
+    let stages = '';
+    C.STAGES.forEach((s, i) => {
+      if (i % 8 === 0) stages += `${i ? '</div>' : ''}<div class="chap">${CHAP[i / 8]}</div><div class="sgrid">`;
+      const done = save.cleared[i], nm = s.name.replace(/^\d+\.\s*/, ''), w = s.h[0].length, hh = s.h.length;
+      stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어 · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
+    });
+    stages += '</div>';
+    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
     $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
@@ -18,20 +28,21 @@
   }
   const c0 = (id) => C.CLASSES[id].name[0];
   function req(u) { return Object.keys(u).map((k) => (k === 'rank' ? `랭크 ${u[k]}` : `${C.CLASSES[k].name} Lv${u[k]}`)).join(' + '); }
+  const GRP = { M: '근접', A: '궁병', G: '마법', R: '도적', H: '신성' };
   function grow() {
     const rows = C.PLAYABLE.map((id) => {
       const c = C.CLASSES[id], un = C.isUnlocked(save, id), lv = save.levels[id] || 0;
-      return `<div class="card row ${un ? '' : 'lock'}"><span style="font-size:22px">${c.icon}</span><b>${c.name}</b><span class="muted">Lv${lv} · 코스트 ${c.cost} · HP${c.hp} 공${c.atk} 방${c.def} 이동${c.mov} 사거리${c.rmin}-${c.rmax}</span><span class="muted" style="flex:1">${c.skills.map((s) => `${s.name}(오드${s.od}, Lv${s.lv})`).join(' / ')}${un ? '' : ' · 해금: ' + req(c.unlock)}</span><button data-g="${id}" ${un && lv < C.MAXLV && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '레벨업' : '해금'} ${C.levelCost(save, id)}G</button></div>`;
+      return `<div class="cc ${un ? '' : 'lock'}"><div class="pt" style="background-image:url(${pt(id)})"><i>Lv ${lv} / ${C.MAXLV}</i></div><div class="bd"><div class="nm">${c.name}<em>${'★'.repeat(c.tier)}</em></div><div class="stat"><span><b>HP</b>${c.hp}</span><span><b>공</b>${c.atk}</span><span><b>방</b>${c.def}</span><span><b>이동</b>${c.mov}</span><span><b>사거리</b>${c.rmin}-${c.rmax}</span><span><b>코스트</b>${c.cost}</span></div><div class="sk">${c.skills.map((s) => s.name).join(' · ')}</div>${un ? '' : `<div class="sk" style="color:#c98a6a">해금: ${req(c.unlock)}</div>`}<div class="ft"><div class="bar"><i style="width:${lv / C.MAXLV * 100}%"></i></div><button data-g="${id}" ${un && lv < C.MAXLV && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '강화' : '해금'} ${C.levelCost(save, id)}G</button></div></div></div>`;
     }).join('');
-    h(`<div class="card row"><button id="back">← 돌아가기</button><span>💰 ${save.gold}G</span></div><h3>클래스 육성</h3>${rows}`);
+    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div></div><h3>클래스 육성</h3><div class="cgrid">${rows}</div>`);
     $.querySelector('#back').onclick = menu;
-    $.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { C.levelUp(save, b.dataset.g); persist(); grow(); }));
+    $.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { const y = scrollY; C.levelUp(save, b.dataset.g); persist(); grow(); scrollTo(0, y); }));
   }
   function form() {
     const avail = C.PLAYABLE.filter((id) => C.isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
-    const cur = save.squad.map((id, i) => `<button data-rm="${i}">${C.CLASSES[id].icon}${C.CLASSES[id].name} ✕</button>`).join('') || '<span class="muted">비어 있음</span>';
-    const add = avail.map((id) => `<button data-ad="${id}" ${C.squadCost(save.squad) + C.CLASSES[id].cost > save.costCap || save.squad.length >= 4 ? 'disabled' : ''}>${C.CLASSES[id].icon}${C.CLASSES[id].name} (코스트 ${C.CLASSES[id].cost})</button>`).join('');
-    h(`<div class="card row"><button id="back">← 돌아가기</button><span>코스트 ${C.squadCost(save.squad)}/${save.costCap} · 최대 4기</span></div><h3>현재 편성</h3><div class="card">${cur}</div><h3>추가</h3><div class="card">${add}</div><p class="muted">승리하면 랭크 포인트(RP)를 얻고, 랭크가 오를 때마다 코스트 상한이 1 늘어납니다.</p>`);
+    let slots = ''; for (let i = 0; i < 4; i++) { const id = save.squad[i]; slots += id ? `<div class="slot" data-rm="${i}" style="background-image:url(${pt(id)})"><span>${C.CLASSES[id].name} · 해제</span></div>` : '<div class="slot empty">빈 슬롯</div>'; }
+    const add = avail.map((id) => { const c = C.CLASSES[id], full = C.squadCost(save.squad) + c.cost > save.costCap || save.squad.length >= 4; return `<div class="cc ${full ? 'lock' : ''}"><div class="pt" style="background-image:url(${pt(id)})"><i>Lv ${save.levels[id]}</i></div><div class="bd"><div class="nm">${c.name}<em>${'★'.repeat(c.tier)}</em></div><div class="stat"><span><b>HP</b>${c.hp}</span><span><b>공</b>${c.atk}</span><span><b>방</b>${c.def}</span></div><div class="sk">${c.skills.map((s) => s.name).join(' · ')}</div><div class="ft"><span class="muted" style="flex:1">코스트 ${c.cost}</span><button data-ad="${id}" ${full ? 'disabled' : ''}>편성</button></div></div></div>`; }).join('');
+    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트 · 최대 4기</span></div></div><h3>현재 부대</h3><div class="slots">${slots}</div><h3>출전 가능 클래스</h3><div class="cgrid">${add}</div><p class="muted">승리하면 랭크 포인트(RP)를 얻고, 랭크가 오를 때마다 코스트 상한이 1 늘어납니다.</p>`);
     $.querySelector('#back').onclick = menu;
     $.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { save.squad.splice(+b.dataset.rm, 1); persist(); form(); }));
     $.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => { save.squad.push(b.dataset.ad); persist(); form(); }));
