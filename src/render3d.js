@@ -222,12 +222,17 @@ function setGuide(points, color) {
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false }));
   guideRing.rotation.x = -Math.PI / 2; guideRing.position.set(end.x, end.y + 0.02, end.z); guideRing.renderOrder = 8; world.add(guideRing);
 }
+// 공격 포물선: 유닛 머리 위로 높이 솟았다가 목표 상단으로 떨어지는 궤적 (유닛을 가리지 않게 정점을 높게)
+function arcCurve(fx, fy, tx, ty) {
+  const s = new THREE.Vector3(wx(fx), topY(fx, fy) + 1.0, wz(fy));
+  const e = new THREE.Vector3(wx(tx), topY(tx, ty) + 0.78, wz(ty));
+  const d = s.distanceTo(e), mid = s.clone().lerp(e, 0.5);
+  mid.y = Math.max(s.y, e.y) + 0.75 + d * 0.26;
+  return new THREE.QuadraticBezierCurve3(s, mid, e);
+}
 function attackArc(a, tx, ty, color) {
-  const s = new THREE.Vector3(wx(a.x), unitBaseY(a) + 0.95, wz(a.y));
-  const e = new THREE.Vector3(wx(tx), topY(tx, ty) + 0.55, wz(ty));
-  const d = s.distanceTo(e);
-  const mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
-  setGuide([s, mid, e], color);
+  const c = arcCurve(a.x, a.y, tx, ty);
+  setGuide([c.v0, c.v1, c.v2], color);
 }
 function movePath(u, tx, ty) { // core 규칙 BFS + 경로 복원
   const key = (x, y) => x + ',' + y;
@@ -314,10 +319,8 @@ async function animMove(u, path) {
   }
 }
 async function animProjectile(a, tx, ty, color) {
-  const s = new THREE.Vector3(wx(a.x), topY(a.x, a.y) + 0.95, wz(a.y));
-  const e = new THREE.Vector3(wx(tx), topY(tx, ty) + 0.55, wz(ty));
-  const d = s.distanceTo(e), mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
-  const curve = new THREE.QuadraticBezierCurve3(s, mid, e);
+  const curve = arcCurve(a.x, a.y, tx, ty);
+  const e = curve.v2.clone();
   const SEG = 48;
   // 굵고 선명한 포물선 궤적: 코어 튜브 + 외곽 글로우 튜브 (additve)
   const coreMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -572,10 +575,7 @@ if (hp.has('trail')) { // 궤적 캡처용: 아처->적 연속 발사
     if (hp.has('trailfreeze')) { // 전체 궤적 정지 표시
       setInterval(() => {}, 1e9);
       setTimeout(() => {
-        const s = new THREE.Vector3(wx(u.x), topY(u.x, u.y) + 0.95, wz(u.y));
-        const e = new THREE.Vector3(wx(t.x), topY(t.x, t.y) + 0.55, wz(t.y));
-        const d = s.distanceTo(e), mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
-        const curve = new THREE.QuadraticBezierCurve3(s, mid, e);
+        const curve = arcCurve(u.x, u.y, t.x, t.y);
         const cm = new THREE.MeshBasicMaterial({ color: 0xc07bff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
         const gm = new THREE.MeshBasicMaterial({ color: 0xc07bff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
         const c1 = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.028, 6, false), cm); c1.renderOrder = 7;
