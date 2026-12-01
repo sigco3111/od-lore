@@ -342,7 +342,7 @@ async function animProjectile(a, tx, ty, color, cls) {
   const fx = cls && C.CLASSES[cls] ? (C.CLASSES[cls].magic ? 'fireball' : (cls === 'archer' || cls === 'ranger' ? 'icicle' : null)) : null;
   let ball, ballTex = null;
   if (fx) {
-    ballTex = fxTex[fx].clone(); ballTex.needsUpdate = true; ballTex.repeat.set(1 / 8, 1 / 8);
+    const base = fxTex[fx]; ballTex = base.image ? base.clone() : base; ballTex.needsUpdate = true; ballTex.repeat.set(1 / 8, 1 / 8);
     ball = new THREE.Sprite(new THREE.SpriteMaterial({ map: ballTex, transparent: true, depthWrite: false }));
     if (cls === 'warlock') ball.material.color.set(0xc07bff); // 암흑폭발: 보라 틴트
     ball.scale.set(0.85, 0.85, 1);
@@ -365,7 +365,7 @@ async function animProjectile(a, tx, ty, color, cls) {
     }
   });
   world.remove(ball);
-  if (ballTex) { ball.material.dispose(); ballTex.dispose(); } else { ball.geometry.dispose(); ball.material.dispose(); }
+  if (ballTex) { ball.material.dispose(); if (ballTex !== fxTex[fx]) ballTex.dispose(); } else { ball.geometry.dispose(); ball.material.dispose(); }
   // 명중 섬광
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   flash.position.copy(e); world.add(flash);
