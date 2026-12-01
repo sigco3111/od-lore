@@ -26,3 +26,6 @@
 
 ## 스토리 일러스트
 - assets/story/*.jpg (프롤로그, 1~5장, 에필로그): 이 프로젝트를 위해 AI 이미지 생성 도구로 제작했습니다. 외부 에셋이 아닙니다. 스토리 텍스트도 자체 창작입니다.
+
+## 스킬 이펙트 (assets/fx2)
+- 픽셀FX 이펙트 38종: sigco3111/pixelfx-ko (원본 patch-gg/pixelfx), MIT. 포함 에셋: Hugo Duprez (Sprite Fusion, MIT), Hollow Crown (rehan-remade, MIT). Patch Pixel 폰트는 사용하지 않음.

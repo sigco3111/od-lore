@@ -441,6 +441,59 @@ async function animStrike(u, t) { // 근거리: 돌진 + 베기
   await tween(Math.max(0.1, 0.18 / speed), (k) => o.root.position.lerpVectors(lunge, home, k));
   o.root.position.copy(home);
 }
+// ===== 픽셀FX 이펙트 (MIT, patch-gg/pixelfx 한글판 sigco3111/pixelfx-ko): 스킬 연출 =====
+let fxIdx = null; const fxLoad = {};
+function fxIndex() { if (!fxIdx) fxIdx = fetch('assets/fx2/index.json').then((r) => r.json()).catch(() => ({})); return fxIdx; }
+function fxSheet(id) {
+  if (fxLoad[id]) return fxLoad[id];
+  return (fxLoad[id] = fxIndex().then((ix) => { const m = ix[id]; if (!m) return null; return new Promise((res) => { tl.load('assets/fx2/' + m.file, (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; res({ m, tx }); }, undefined, () => res(null)); }); }));
+}
+// 스킬 이름과 종류로 이펙트 선택: [이름 정규식, 단일 효과, 범위 효과, 폭(칸), 범위 폭(칸), 시전 효과]
+const FXR = [
+  [/번개|낙뢰|전격/, 'lightning/lightning-strike', 'lightning/chain-lightning', 1.6, 3.2, 'lightning/charge-up'],
+  [/얼음|냉기|빙창|눈보라/, 'ice/ice-shatter', 'ice/frost-nova', 1.7, 3.4, 'arcane/spell-charge'],
+  [/유성|운석/, 'fire/meteor', 'fire/meteor', 2.6, 4.2, 'arcane/spell-charge'],
+  [/화염|불|지옥불|용의 숨결|융단|폭격|지뢰|포탑|요새/, 'explosions/small-explosion', 'explosions/big-explosion', 2.0, 3.8, 'arcane/spell-charge'],
+  [/독|포자|악취|안개/, 'nature/poison-cloud', 'nature/poison-cloud', 1.9, 3.4, null],
+  [/지진|대지|지축|짓밟|쿵|돌진 강타/, 'impacts/ground-slam', 'nature/quake', 2.0, 3.6, null],
+  [/해골|좀비|악마|소환|저주|공포|죽음|원한|영혼|사령|흡혈|흡수|썩은/, 'shadow/dark-explosion', 'shadow/necro-skulls', 2.2, 3.4, 'arcane/spell-charge'],
+  [/그림자|은신|붙잡기|혼란|모래/, 'shadow/curse', 'shadow/curse', 1.4, 2.6, null],
+  [/천사|신성|화려|부활|기적|심판/, 'holy/smite', 'holy/sunburst', 1.9, 3.4, 'arcane/spell-charge'],
+  [/돌진|급습|급강하/, 'moves/dash-strike', 'moves/dash-strike', 2.0, 2.6, null],
+  [/칼춤|난타|삼중|속사|멀티|연발|세 머리|물어뜯기/, 'melee/dagger-flurry', 'melee/spin-slash', 1.6, 2.8, null],
+  [/회오리|베기|꼬리치기|광역 돌격|분노|함성/, 'melee/heavy-cleave', 'melee/spin-slash', 1.8, 3.0, null],
+  [/강타|치명|화려|몽둥이|도끼|주먹|밀치기|들이받기|급소|회심|헤드샷|정밀|조준|독검|찌르기|창/, 'melee/heavy-cleave', 'melee/spin-slash', 1.7, 3.0, null],
+  [/표창|화살|사격|탄|독침|독니|발톱|깃털/, 'impacts/bullet-impact', 'impacts/hit-spark', 1.3, 2.4, null],
+];
+function fxFor(u, S) {
+  const c = C.CLASSES[u.id];
+  if (S.kind === 'heal') return { hit: 'holy/heal', w: 1.5 };
+  if (S.kind === 'selfheal') return { hit: 'holy/heal', w: 1.5, self: true };
+  if (S.kind === 'aoeheal') return { hit: 'holy/heal-aoe', w: (S.r || 1) * 2 + 1.6, charge: 'arcane/spell-charge' };
+  const aoe = S.kind === 'aoe';
+  for (const [re, a, b, w1, w2, ch] of FXR) if (re.test(S.name)) return { hit: aoe ? b : a, w: aoe ? Math.max(w2, (S.r || 1) * 2 + 1.4) : w1, charge: ch };
+  if (S.kind === 'drain') return { hit: 'shadow/soul-drain', w: 2.0, charge: 'arcane/spell-charge' };
+  if (c.magic) return { hit: 'arcane/mana-burst', w: aoe ? 3.2 : 1.8, charge: 'arcane/spell-charge' };
+  return { hit: aoe ? 'melee/spin-slash' : 'impacts/crit-hit', w: aoe ? 3.0 : 1.6 };
+}
+async function playFx(id, x, y, w, opt) { // 비차단: 시트 로드 후 재생. 반환 promise는 재생 종료
+  try {
+    const sh = await fxSheet(id); if (!sh) return;
+    const { m } = sh, tx = sh.tx.clone(); tx.needsUpdate = true;
+    const W = tx.image.width, H = tx.image.height; tx.repeat.set(m.fw / W, m.fh / H);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false }));
+    const wd = w || 1.6, ht = wd * m.fh / m.fw; sp.scale.set(wd, ht, 1); sp.center.set(m.ax / m.fw, 1 - m.ay / m.fh);
+    sp.renderOrder = 9; sp.position.set(wx(x), topY(x, y) + 0.03 + ((opt && opt.dy) || 0), wz(y)); world.add(sp);
+    const dur = Math.max(0.25, m.n * m.dur / 1000) / Math.max(1, speed * 0.8);
+    await tween(dur, (k) => { const f = Math.min(m.n - 1, Math.floor(k * m.n)), col = f % m.cols, row = Math.floor(f / m.cols); tx.offset.set(col * m.fw / W, 1 - (row + 1) * m.fh / H); });
+    world.remove(sp); sp.material.dispose(); tx.dispose();
+  } catch (e) { /* 이펙트 실패는 전투에 영향 없음 */ }
+}
+function preloadFx() { // 전투 시작 시 출전 유닛의 스킬 이펙트를 미리 불러옴
+  const seen = new Set(['impacts/hit-spark', 'impacts/crit-hit']);
+  for (const u of B.units) for (const S of C.CLASSES[u.id].skills || []) { const f = fxFor(u, S); seen.add(f.hit); if (f.charge) seen.add(f.charge); }
+  seen.forEach((id) => fxSheet(id));
+}
 async function animCharge(u, color) { // 스킬 시전 전 기 모으기: 발밑 고리가 올라가며 수축
   const o = unitObjs.get(u); if (!o) return;
   const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -574,12 +627,17 @@ async function exec(a) { // 행동 실행 + 연출
     const melee = c.rmax === 1 || (c.grp === 'M' && !(a.kind === 'skill' && C.getSkill(u, a.skill === undefined ? true : a.skill).rmaxBonus));
     const SK = a.kind === 'skill' ? C.getSkill(u, a.skill === undefined ? true : a.skill) : null;
     if (SK && SK.name) floatText(u.x, u.y, SK.name, '#ffe9a0', true);
-    if (SK && !noui) await animCharge(u, heal ? 0x6fe89a : skillCol(u.id, true));
+    const FX = SK ? fxFor(u, SK) : null;
+    if (SK && !noui) { if (FX.charge) playFx(FX.charge, u.x, u.y, 1.6); await animCharge(u, heal ? 0x6fe89a : skillCol(u.id, true)); }
     if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : (SKCOL[u.id] || 0xff7a3d));
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
     else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, skillCol(u.id, a.kind === 'skill'), u.id);
     if (!noui && !heal) { const killed = [...before].some(([x, h0]) => h0 > 0 && x.hp <= 0); if (SK) shake(SK.kind === 'aoe' ? 0.07 : 0.045); else if (killed) shake(0.035); }
+    if (!noui) {
+      if (SK) { const ft = FX.self ? u : a.target; playFx(FX.hit, ft.x, ft.y, FX.w); if (SK.kind === 'aoe') for (const [x, hp0] of before) if (x !== a.target && x.hp < hp0) playFx('impacts/hit-spark', x.x, x.y, 1.2); }
+      else if (!heal) playFx(a.target.hp <= 0 ? 'impacts/crit-hit' : 'impacts/hit-spark', a.target.x, a.target.y, a.target.hp <= 0 ? 1.6 : 1.2);
+    }
     for (const [x, hp0] of before) {
       const d = x.hp - hp0; if (!d) continue;
       floatText(x.x, x.y, d > 0 ? '+' + d : '' + d, d > 0 ? '#6fe89a' : '#ffd34d');
@@ -763,7 +821,7 @@ if (hp.has('selftest')) {
   })();
 }
 if (hp.has('demo') && !noui) { auto = true; const b = document.querySelector('#odauto'); if (b) { b.textContent = '위임 ON'; b.classList.add('on'); } }
-markDone(); refreshUi(); loop();
+markDone(); refreshUi(); loop(); if (!noui) preloadFx();
 if (hp.has('pick') && !noui) pickUnit(C.alive(B, 'P')[+hp.get('pick') || 0]); // 캡처 검증용
 if (hp.has('endtest') && !noui) { B.over = hp.get('endtest') === 'lose' ? 'lose' : 'win'; endCard(); }
 if (window.Snd && !noui) Snd.music(stage >= 29 ? 'boss' : 'battle');
@@ -773,3 +831,11 @@ if (hp.has('tipdemo') && !noui) setTimeout(() => { // 캡처 검증용: 공격 �
   const v = new THREE.Vector3(wx(e.x), topY(e.x, e.y) + 0.5, wz(e.y)).project(cam);
   hoverTip([e.x, e.y], (v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight);
 }, 2500);
+// 캡처 검증용: #fxdemo=cat/name (한 효과 반복) 또는 #skdemo=클래스id (그 클래스 스킬을 순서대로 재생)
+if (hp.has('fxdemo') || hp.has('skdemo')) setTimeout(async () => {
+  const t = C.alive(B, 'E')[0] || B.units[0]; const u = C.alive(B, 'P')[0];
+  for (;;) {
+    if (hp.has('fxdemo')) { await playFx(hp.get('fxdemo'), t.x, t.y, +(hp.get('w') || 2.2)); await tween(0.3, () => {}); }
+    else for (const S of C.CLASSES[hp.get('skdemo')].skills || []) { const f = fxFor({ id: hp.get('skdemo') }, S); if (f.charge) playFx(f.charge, t.x, t.y, 1.6); await tween(0.4, () => {}); await playFx(f.hit, t.x, t.y, f.w); await tween(0.2, () => {}); }
+  }
+}, 4000);
