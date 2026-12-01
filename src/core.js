@@ -1,4 +1,4 @@
-// 에테르 로어: 재기의 부대 - 핵심 규칙 (DOM 없음, node에서 테스트 가능)
+// 오드 로어: 재기의 부대 - 핵심 규칙 (DOM 없음, node에서 테스트 가능)
 (function (root) {
   const W = 8, H = 8;
   const CLASSES = {
@@ -89,7 +89,7 @@
   }
   function hit(b, a, t, mult) {
     const d = calcDmg(b, a, t, mult); t.hp = Math.max(0, t.hp - d);
-    b.ether[t.team] += Math.ceil(d / 10); // 피격 시 에테르 충전
+    b.ether[t.team] += Math.ceil(d / 10); // 피격 시 오드 충전
     b.log.push(`${CLASSES[a.id].name} -> ${CLASSES[t.id].name} ${d}`); return d;
   }
   // action: {unit, to:[x,y], kind:'attack'|'skill'|'wait', target:unit}
