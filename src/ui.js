@@ -3,7 +3,7 @@
   let save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
   const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
   let B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
-  const CS = 72;
+  const CS = 72, PLAIN = location.hash.indexOf('plain') >= 0;
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
@@ -83,13 +83,13 @@
     if (!B) return; const g = ctx; g.clearRect(0, 0, canvas.width, canvas.height);
     for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
       const t = B.map[y][x]; g.fillStyle = t === '~' ? '#2b5d8c' : t === 'f' ? '#2f6b34' : ((x + y) % 2 ? '#47703f' : '#4d7844'); g.fillRect(x * CS, y * CS, CS, CS);
-      g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(x * CS, y * CS, CS, CS); if (t === 'f') { g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🌲', x * CS + CS / 2, y * CS + CS / 2 + 10); }
+      g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(x * CS, y * CS, CS, CS); if (t === 'f') { g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#cfe8c0'; g.fillText(PLAIN ? 'T' : '🌲', x * CS + CS / 2, y * CS + CS / 2 + 10); }
     }
     const hl = (list, col) => list.forEach(([x, y]) => { g.fillStyle = col; g.fillRect(x * CS, y * CS, CS, CS); });
     if (mode === 'move') hl(reach, 'rgba(80,160,255,.4)');
     if (mode === 'atk' || mode === 'skill') hl(tgts.map((t) => [t.x, t.y]), 'rgba(255,80,80,.45)');
     B.units.filter((u) => u.hp > 0).forEach((u) => {
-      const c = C.CLASSES[u.id], cx = u.x * CS + CS / 2, cy = u.y * CS + CS / 2;
+      const c = PLAIN ? { icon: { soldier: 'S', archer: 'A', rogue: 'R', healer: 'H', mage: 'M' }[u.id] } : C.CLASSES[u.id], cx = u.x * CS + CS / 2, cy = u.y * CS + CS / 2;
       g.globalAlpha = u.done && u.team === 'P' ? 0.5 : 1; g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, CS * 0.38, 0, 7); g.fill();
       if (sel && sel.unit === u) { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.stroke(); g.lineWidth = 1; }
       g.font = '32px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icon, cx, cy + 11);
@@ -100,5 +100,6 @@
     document.getElementById('log').textContent = B.log.slice(-6).join(' | '); actions();
   }
   menu();
+  const mm = location.hash.match(/map(\d)/); if (mm) start(+mm[1]);
   if (location.hash === '#demo') { start(0); document.getElementById('auto').click(); }
 })();

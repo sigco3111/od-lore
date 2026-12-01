@@ -23,12 +23,12 @@
     { name: '2. 숲길 매복', gold: 90, map: ['..ff....', '..ff..~.', '......~.', '.f....~.', '.f......', '......f.', '..~~..f.', '........'],
       player: [[0, 0], [0, 2], [0, 4], [0, 6]], enemy: [['soldier', 2, 6, 0], ['archer', 2, 7, 2], ['rogue', 1, 7, 5], ['archer', 2, 7, 7]] },
     { name: '3. 강변의 수문장', gold: 140, map: ['........', '..~~~~..', '..~..~..', '..~..~..', '..~~.~..', '.f....f.', '........', '........'],
-      player: [[0, 7], [1, 7], [0, 5], [1, 5]], enemy: [['soldier', 2, 6, 2], ['mage', 2, 7, 3], ['healer', 1, 7, 5], ['archer', 2, 7, 1]] },
+      player: [[0, 6], [1, 6], [0, 7], [1, 7]], enemy: [['soldier', 2, 6, 2], ['mage', 2, 7, 3], ['healer', 1, 7, 5], ['archer', 2, 7, 1]] },
   ];
 
   const lvScale = (lv) => 1 + (lv - 1) * 0.1;
   function newSave() {
-    return { gold: 100, cleared: {}, costCap: 6, levels: { soldier: 1, archer: 1, rogue: 0, healer: 0, mage: 0 }, squad: ['soldier', 'archer', 'soldier'] };
+    return { gold: 100, cleared: {}, costCap: 8, levels: { soldier: 1, archer: 1, rogue: 0, healer: 0, mage: 0 }, squad: ['soldier', 'archer', 'soldier', 'archer'] };
   }
   function isUnlocked(save, id) {
     const u = CLASSES[id].unlock; if (!u) return true;
@@ -53,7 +53,7 @@
   }
   function newBattle(save, stageIdx) {
     const st = STAGES[stageIdx], units = [];
-    save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[1], p[0])); });
+    save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[0], p[1])); });
     st.enemy.forEach((e) => units.push(makeUnit(e[0], e[1], 'E', e[2], e[3])));
     return { stage: stageIdx, map: st.map, units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
   }
