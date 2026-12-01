@@ -19,8 +19,8 @@
       stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어 · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
     });
     stages += '</div>';
-    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
-    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach;
+    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="colo">투기장</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
+    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#colo').onclick = colo; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
     $.querySelectorAll('[data-ch]').forEach((b) => (b.onclick = () => start(+b.dataset.ch, true)));
@@ -38,6 +38,16 @@
     h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div></div><h3>클래스 육성</h3><div class="cgrid">${rows}</div>`);
     $.querySelector('#back').onclick = menu;
     $.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { const y = scrollY; C.levelUp(save, b.dataset.g); persist(); grow(); scrollTo(0, y); }));
+  }
+  function colo() {
+    const done = save.colo || {}, n = Object.keys(done).length;
+    const rows = C.COLO.map((c) => {
+      const s = C.STAGES[c.stage], ok = done[c.round], open = c.round === 1 || done[c.round - 1], nm = s.name.replace(/^\d+\.\s*/, '');
+      return `<div class="cc ${open ? '' : 'lock'} ${ok ? 'achok' : ''}" style="padding:10px 12px"><div class="bd"><div class="nm">${ok ? '◆ ' : ''}${c.round}단계 · ${nm}</div><div class="sk">적 레벨 +${c.bonus} · ${s.h[0].length}x${s.h.length} 맵 · ${ok ? '재도전 ' + Math.round(s.gold * 0.6) : '첫 돌파 ' + s.gold * 2}G</div><div class="ft">${open ? `<button data-co="${c.round}">${ok ? '재도전' : '도전'}</button>` : '<span class="muted">이전 단계를 돌파하세요</span>'}</div></div></div>`;
+    }).join('');
+    h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${n} / 10</b><span>돌파</span></div></div><h3>투기장</h3><p class="muted">내 부대로 강화된 적과 싸우는 10단계 시련. 순서대로 열리고, 첫 돌파 보상이 큽니다.</p><div class="cgrid">${rows}</div>`);
+    $.querySelector('#back').onclick = menu;
+    $.querySelectorAll('[data-co]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다.'; return menu(); } const c = C.COLO[+b.dataset.co - 1]; location.href = 'view3d.html#s=' + c.stage + '&co=' + c.bonus; }));
   }
   function codex() {
     const seen = save.seen || {}, kills = save.kills || {}, ids = Object.keys(C.MONSTERS).sort((a, b) => C.MONSTERS[a].tier - C.MONSTERS[b].tier);

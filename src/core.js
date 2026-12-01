@@ -169,8 +169,8 @@
   function newBattle(save, stageIdx, challenge) {
     const st = STAGES[stageIdx], units = [];
     save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[0], p[1])); });
-    st.enemy.forEach((e) => units.push(makeUnit(e[0], challenge ? e[1] + 2 : e[1], 'E', e[2], e[3])));
-    return { W: st.h[0].length, H: st.h.length, stage: stageIdx, challenge: !!challenge, map: st.map, hm: st.h.map((r) => r.split('').map(Number)), units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
+    st.enemy.forEach((e) => units.push(makeUnit(e[0], challenge ? e[1] + (challenge === true ? 2 : +challenge) : e[1], 'E', e[2], e[3])));
+    return { W: st.h[0].length, H: st.h.length, stage: stageIdx, challenge: !!challenge, colo: (typeof challenge === 'number' && challenge > 2) ? challenge : undefined, map: st.map, hm: st.h.map((r) => r.split('').map(Number)), units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
   }
   const at = (b, x, y) => b.units.find((u) => u.hp > 0 && u.x === x && u.y === y);
   const alive = (b, team) => b.units.filter((u) => u.hp > 0 && u.team === team);
@@ -324,6 +324,8 @@
     ['학살자', '적 500기 처치', (s) => [sumv(s.kills), 500]],
     ['도전자', '도전 모드 5회 승리', (s) => [(s.stats && s.stats.chWins) || 0, 5]],
     ['백전노장', '전투 100회 승리', (s) => [(s.stats && s.stats.wins) || 0, 100]],
+    ['투기장 입문', '투기장 3단계 돌파', (s) => [cnt(s.colo), 3]],
+    ['투기장의 왕', '투기장 10단계 전부 돌파', (s) => [cnt(s.colo), 10]],
     ['부자', '골드 10,000 보유', (s) => [s.gold || 0, 10000]],
   ].map((a, i) => ({ id: 'a' + i, name: a[0], desc: a[1], prog: a[2] }));
   const achDone = (save) => ACH.filter((a) => { const [c, g] = a.prog(save); return c >= g; }).map((a) => a.id);
@@ -345,8 +347,16 @@
     save.stats.battles++; if (b.over === 'win') { save.stats.wins++; if (b.challenge) save.stats.chWins++; }
     b.units.forEach((u) => { if (u.team === 'E') { save.seen[u.id] = (save.seen[u.id] || 0) + 1; if (u.hp <= 0) save.kills[u.id] = (save.kills[u.id] || 0) + 1; } });
   }
+  // 투기장: 클리어한 스테이지를 높은 레벨의 적으로 다시 싸우는 10단계 시련
+  const COLO = [[3, 5], [7, 6], [11, 7], [15, 8], [19, 9], [23, 10], [27, 10], [31, 8], [36, 6], [39, 7]].map((a, i) => ({ round: i + 1, stage: a[0], bonus: a[1] }));
   function finish(save, b) {
     migrate(save); track(save, b);
+    if (b.colo !== undefined && b.over === 'win') {
+      const co = COLO.find((c) => c.bonus === b.colo && c.stage === b.stage); save.colo = save.colo || {};
+      const first = !!co && !save.colo[co.round]; if (co) save.colo[co.round] = true;
+      const st = STAGES[b.stage], gold = Math.round(st.gold * (first ? 2 : 0.6)), rp = Math.round(stageRp(b.stage) * (first ? 1 : 0.3));
+      save.gold += gold; const up = addRp(save, rp); return { gold, rp, rankUp: up, first };
+    }
     const st = STAGES[b.stage], rp0 = stageRp(b.stage);
     if (b.over !== 'win') { const g = Math.round(st.gold * 0.3), rp = Math.round(rp0 * 0.1); save.gold += g; const up = addRp(save, rp); return { gold: g, rp, rankUp: up, first: false }; }
     const first = !save.cleared[b.stage];
@@ -357,6 +367,6 @@
     return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { COLO, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
