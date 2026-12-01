@@ -50,7 +50,7 @@ scene.fog = new THREE.Fog(SKY_BOT.getHex(), 24, 60);
 
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 200);
 function placeCam() {
-  const asp = innerWidth / innerHeight, s = 6.2 * (Math.max(B.W, B.H) + 1) / 9 / Math.min(1, asp * 1.5) / zoom;
+  const asp = innerWidth / innerHeight, s = 6.2 * (Math.max(B.W, B.H) + 1) / 9 / Math.min(1, asp * 1.15) / zoom;
   cam.left = -s * asp; cam.right = s * asp; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
   const a = az * Math.PI / 180, e = el * Math.PI / 180, r = 25;
   cam.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r + 0.8, Math.sin(a) * Math.cos(e) * r); cam.lookAt(0, 0.8, 0);
