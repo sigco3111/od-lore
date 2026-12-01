@@ -29,7 +29,7 @@ canvas{width:100%;max-width:900px;background:#2d3a2a;border:2px solid var(--gold
 .stile>*{position:relative}.stile .no{position:absolute;top:2px;right:8px;font:800 40px 'Gowun Batang',serif;color:#ffffff22;line-height:1}
 .stile .nm{font:700 15px 'Gowun Batang',serif;color:#f3e7c9;text-shadow:0 1px 2px #000}
 .stile .meta{display:flex;justify-content:space-between;font-size:11.5px;color:#c9bb9a;margin:2px 0 6px}
-.stile .ok{color:#9fd08a}.stile .sz{color:#c9bb9a}
+.stile .ok{color:#9fd08a}.stile .sz{color:#c9bb9a;white-space:nowrap;flex:none}.stile .ok{white-space:nowrap}
 .stile .bt{display:flex;gap:4px;flex-wrap:wrap}.stile .bt button{padding:4px 10px;font-size:12px;margin:0}
 .stile.done{border-color:#6f8f4a}
 /* 클래스 카드 */
