@@ -182,7 +182,7 @@
     document.getElementById('info').innerHTML = `<span class="hudt">제 ${B.count} 턴</span> <span class="hudside ${B.turn}">${B.turn === 'P' ? (auto ? '아군 · 위임' : '아군 차례') : '적 차례'}</span> <span class="muted">아군 OD <b>${B.od.P}</b> · 적 OD <b>${B.od.E}</b></span>`;
     document.getElementById('log').textContent = B.log.slice(-6).join(' | '); actions();
   }
-  menu();
+  if (!save.stats && !localStorage.getItem('od-lore-howto-v1')) { try { localStorage.setItem('od-lore-howto-v1', '1'); } catch (e) { /* ignore */ } howto(); } else menu();
   const mm = location.hash.match(/map(\d)/); if (mm) start(+mm[1]);
   if (location.hash === '#demo') { start(0); document.getElementById('auto').click(); }
 })();
