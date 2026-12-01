@@ -618,8 +618,16 @@ function tileAt(cx, cy) {
   const hit = ray.intersectObjects(pickPlanes, false)[0];
   return hit ? [hit.object.userData.x, hit.object.userData.y] : null;
 }
-el_.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; moved = 0; el_.setPointerCapture(e.pointerId); });
+// 모바일 핀치 확대/축소
+const ptrs = new Map(); let pinch0 = 0, zoom0 = 1; el_.style.touchAction = 'none';
+const pd = () => { const a = [...ptrs.values()]; return Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
+el_.addEventListener('pointerdown', (e) => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2) { pinch0 = pd(); zoom0 = zoom; moved = 99; drag = null; } });
+el_.addEventListener('pointercancel', (e) => ptrs.delete(e.pointerId));
+el_.addEventListener('pointerup', (e) => { ptrs.delete(e.pointerId); }, true);
+el_.addEventListener('pointermove', (e) => { if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2 && pinch0) zoom = Math.max(0.6, Math.min(2.5, zoom0 * pd() / pinch0)); }, true);
+el_.addEventListener('pointerdown', (e) => { if (ptrs.size > 1) return; drag = [e.clientX, e.clientY]; moved = 0; el_.setPointerCapture(e.pointerId); });
 el_.addEventListener('pointermove', (e) => {
+  if (ptrs.size > 1) return;
   if (drag) {
     moved += Math.abs(e.clientX - drag[0]) + Math.abs(e.clientY - drag[1]);
     if (moved > 8) { az -= (e.clientX - drag[0]) * 0.4; el = Math.max(15, Math.min(70, el + (e.clientY - drag[1]) * 0.25)); drag = [e.clientX, e.clientY]; }
@@ -628,7 +636,7 @@ el_.addEventListener('pointermove', (e) => {
   const t = tileAt(e.clientX, e.clientY); if (t) onHover(t[0], t[1]);
 });
 el_.addEventListener('pointerup', (e) => {
-  const wasDrag = moved > 8; drag = null;
+  const wasDrag = moved > 8; drag = null; if (ptrs.size > 0) return;
   if (wasDrag) return;
   const t = tileAt(e.clientX, e.clientY);
   if (t) onTile(t[0], t[1]);
