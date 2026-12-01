@@ -388,7 +388,7 @@
       const co = coloByBonus(b.colo, b.stage); save.colo = save.colo || {};
       const first = !!co && !save.colo[co.round]; if (co) { save.colo[co.round] = true; save.coloMax = Math.max(save.coloMax || 0, co.round); save.coloBest = save.coloBest || {}; save.coloBest[co.round] = Math.min(save.coloBest[co.round] || 999, b.count); }
       const st = STAGES[b.stage], m = co ? coloMult(co.round) : 1, bonus = first && co && co.round > 10 && co.round % 5 === 0 ? co.round * 100 : 0;
-      const gold = Math.round(st.gold * (first ? 2 : 0.6) * m) + bonus, rp = Math.round(stageRp(b.stage) * (first ? 1 : 0.3) * m);
+      const gold = Math.round(st.gold * (first ? 2 : 0.6) * m) + bonus, rp = co && co.round > 10 ? Math.round(stageRp(b.stage) * (first ? 0.35 : 0.1) * (1 + (co.round - 10) * 0.03)) : Math.round(stageRp(b.stage) * (first ? 1 : 0.3));
       save.gold += gold; const up = addRp(save, rp); return { gold, rp, rankUp: up, first, milestone: bonus };
     }
     const st = STAGES[b.stage], rp0 = stageRp(b.stage);
