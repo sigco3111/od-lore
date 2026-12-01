@@ -35,6 +35,7 @@
   const ORDER = ['prologue', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'epilogue'];
   function play(keys, done) {
     keys = keys.filter((k) => SCENES[k]); if (!keys.length) { if (done) done(); return; }
+    keys.forEach((k) => { new Image().src = 'assets/story/' + SCENES[k].img + '.jpg'; });
     let ki = 0, li = 0;
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans KR",system-ui,sans-serif';
