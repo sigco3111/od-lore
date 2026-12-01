@@ -544,7 +544,7 @@ async function exec(a) { // 행동 실행 + 연출
     const melee = c.rmax === 1 || (c.grp === 'M' && !(a.kind === 'skill' && C.getSkill(u, a.skill === undefined ? true : a.skill).rmaxBonus));
     const SK = a.kind === 'skill' ? C.getSkill(u, a.skill === undefined ? true : a.skill) : null;
     if (SK && SK.name) floatText(u.x, u.y, SK.name, '#ffe9a0', true);
-    if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : 0xff7a3d);
+    if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : (SKCOL[u.id] || 0xff7a3d));
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
     else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, skillCol(u.id, a.kind === 'skill'), u.id);
