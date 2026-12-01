@@ -4,7 +4,7 @@
 
 플레이: https://sigco3111.github.io/od-lore/
 
-![메뉴](docs/menu.png)
+![필살기 컷인](docs/cutin.png)
 
 ## 규칙 (원작 방식 유지)
 - 격자 턴제, 이동 / 공격 / 스킬, OD 게이지
@@ -24,7 +24,7 @@
 
 ![도감](docs/codex.png)
 ![3D 전투와 스킬 이펙트](docs/battle.png)
-![필살기 컷인](docs/cutin.png)
+![메뉴](docs/menu.png)
 
 ## 개발 / 검증
 - `node test.js`: 기본 규칙 테스트
