@@ -365,6 +365,7 @@
     const gold = first ? st.gold : (b.challenge ? Math.round(st.gold * 0.8) : Math.round(st.gold / 2));
     const rp = first ? rp0 : (b.challenge ? Math.round(rp0 * 0.6) : Math.round(rp0 * 0.3));
     save.gold += gold; if (first) save.cleared[b.stage] = true;
+    save.best = save.best || {}; save.best[b.stage] = Math.min(save.best[b.stage] || 999, b.count);
     const up = addRp(save, rp);
     return { gold, rp, rankUp: up, first };
   }
