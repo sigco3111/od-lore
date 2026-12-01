@@ -452,6 +452,8 @@ async function animHeal(t) { // 힐: 대상에 초록 광휘
   await tween(0.5 / speed, (k) => { glow.scale.setScalar(1 + k * 1.6); glow.material.opacity = 0.7 * (1 - k); glow.position.y = e.y + k * 0.35; });
   world.remove(glow); glow.geometry.dispose(); glow.material.dispose();
 }
+const SKCOL = { mage: 0xff8a3d, wizard: 0xff8a3d, m_salamander: 0xff6a2d, m_dragon: 0xff5a2d, m_demon: 0xff4a4a, necromancer: 0xa05cff, nightmare: 0x8a4cd0, m_lich: 0x9a6cff, m_wraith: 0x9a6cff, m_ghost: 0xb9a8ff, summoner: 0x5fd6ff, m_ice_elemental: 0x7fd6ff, m_thunder_bird: 0xffee55, m_mushroom: 0x9be05a, sniper: 0xffe9a0, gunner: 0xffd27a, archer: 0xd8f0a0, scout: 0xd8f0a0 };
+function skillCol(id, skill) { return SKCOL[id] || (skill ? 0xff9a3d : 0xc07bff); }
 function floatText(x, y, text, color, wide) {
   const W = wide ? 512 : 128, cv = document.createElement('canvas'); cv.width = W; cv.height = wide ? 96 : 48;
   const g = cv.getContext('2d'); g.font = (wide ? 'bold 54px' : 'bold 30px') + ' sans-serif'; g.textAlign = 'center'; const ty = wide ? 66 : 34;
@@ -545,7 +547,7 @@ async function exec(a) { // 행동 실행 + 연출
     if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : 0xff7a3d);
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
-    else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, a.kind === 'skill' ? 0xff9a3d : 0xc07bff, u.id);
+    else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, skillCol(u.id, a.kind === 'skill'), u.id);
     for (const [x, hp0] of before) {
       const d = x.hp - hp0; if (!d) continue;
       floatText(x.x, x.y, d > 0 ? '+' + d : '' + d, d > 0 ? '#6fe89a' : '#ffd34d');
