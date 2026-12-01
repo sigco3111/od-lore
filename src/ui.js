@@ -10,13 +10,17 @@
   const CHAP = ['제1장 · 재기의 서막', '제2장 · 어둠의 잔재', '제3장 · 균열의 땅', '제4장 · 불과 서리', '제5장 · 최후의 시련'];
   const pt = (id) => `assets/sprites/${C.CLASSES[id].sprite}_p.png`;
   const res = () => `<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span>`;
+  function foes(s) {
+    const m = {}; s.enemy.forEach((e) => { m[e[0]] = m[e[0]] || [0, 0]; m[e[0]][0]++; m[e[0]][1] = Math.max(m[e[0]][1], e[1]); });
+    return '적 ' + Object.keys(m).slice(0, 3).map((k) => `${C.CLASSES[k].name}×${m[k][0]}`).join(' ') + (Object.keys(m).length > 3 ? ' 외' : '') + ` · Lv${Math.max(...Object.values(m).map((v) => v[1]))}`;
+  }
   function menu() {
     if (window.Snd) Snd.music('menu');
     let stages = '';
     C.STAGES.forEach((s, i) => {
       if (i % 8 === 0) stages += `${i ? '</div>' : ''}<div class="chap">${CHAP[i / 8]}</div><div class="sgrid">`;
       const done = save.cleared[i], nm = s.name.replace(/^\d+\.\s*/, ''), w = s.h[0].length, hh = s.h.length;
-      stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어 · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
+      stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="foes">${foes(s)}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어 · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
     });
     stages += '</div>';
     h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="howto">게임 방법</button><button id="colo">투기장</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
