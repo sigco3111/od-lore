@@ -136,10 +136,11 @@ for (const [x, y] of water) {
 const UNIT_H = 1.12;
 const spriteTex = {};
 const spriteFile = {};
-for (const cls of Object.keys(C.CLASSES)) for (const t of (C.CLASSES[cls].mon ? ['e'] : ['p', 'e'])) {
-  const k = `${cls}_${t}`, f = `${C.CLASSES[cls].sprite}_${t}`;
+function getSpriteTex(key) {
+  const m = key.match(/^(.*)_([pe])$/); if (!m || !C.CLASSES[m[1]]) return null;
+  const f = `${C.CLASSES[m[1]].sprite}_${m[2]}`;
   if (!spriteFile[f]) { const tx = tl.load(`assets/sprites/${f}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteFile[f] = tx; }
-  spriteTex[k] = spriteFile[f];
+  return spriteFile[f];
 }
 // 공격 이펙트 시트 (CC-BY 3.0 Clint Bellanger): 8열 프레임 x 8행 방향 (행: W,NW,N,NE,E,SE,S,SW)
 const fxTex = {};
@@ -166,8 +167,8 @@ function makeUnitObj(u) {
   const root = new THREE.Group();
   const key = `${u.id}_${u.team.toLowerCase()}`;
   let bodyMat = null;
-  if (spriteTex[key]) {
-    bodyMat = new THREE.SpriteMaterial({ map: spriteTex[key], transparent: true, alphaTest: 0.08 });
+  if (getSpriteTex(key)) {
+    bodyMat = new THREE.SpriteMaterial({ map: getSpriteTex(key), transparent: true, alphaTest: 0.08 });
     const sp = new THREE.Sprite(bodyMat);
     sp.scale.set(UNIT_H * 2 / 3, UNIT_H, 1); sp.position.y = UNIT_H / 2 - 0.03; root.add(sp);
   } else {
