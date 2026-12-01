@@ -25,7 +25,17 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const SKY_TOP = new THREE.Color(0x6ea8de), SKY_BOT = new THREE.Color(0xdfe9ef);
+const THEME = C.STAGES[stage].theme || 'grass';
+const TH = {
+  grass: { sky: [0x6ea8de, 0xdfe9ef], ground: 0x3d4a2e, water: [0x2e6da8, 0], trees: ['tree_pine', 'tree_leaf1', 'tree_leaf2'], tufts: 1 },
+  autumn: { top: 'autumn_top', side: 'autumn_side', tint: [1.05, 0.95, 0.85], sky: [0xd98a4e, 0xf3dcc0], ground: 0x4a3a28, water: [0x3a6f8f, 0], trees: ['tree_leaf1', 'tree_leaf2'], tufts: 1 },
+  swamp: { top: 'swamp_top', side: 'swamp_side', tint: [0.85, 0.95, 0.8], sky: [0x6f8f6a, 0xcfdcc0], ground: 0x2c3a26, water: [0x3f6b3a, 0], trees: ['tree_leaf1', 'tree_leaf2'], tufts: 1 },
+  dungeon: { top: 'dungeon_top', side: 'dungeon_side', tint: [0.95, 0.98, 1.1], sky: [0x2b2f45, 0x6b7088], ground: 0x1d1f2b, water: [0x1d4a66, 0], trees: ['rock2'], tufts: 0 },
+  snow: { top: 'snow_top', side: 'snow_side', tint: [1.05, 1.08, 1.15], sky: [0x8fb4d8, 0xeaf2f8], ground: 0xcfd9e2, water: [0x8fd0e8, 0], trees: ['tree_pine'], tufts: 0 },
+  desert: { top: 'desert_top', side: 'desert_side', tint: [1.1, 1.0, 0.85], sky: [0x8ec0e8, 0xf6e6c8], ground: 0xb89a6a, water: [0x3aa6b0, 0], trees: ['rock2'], tufts: 0 },
+  lava: { top: 'lava_top', side: 'lava_side', tint: [1.2, 0.9, 0.85], sky: [0x3a1612, 0xb85a2a], ground: 0x1a0d0a, water: [0xff5a14, 0xff3a00], trees: ['rock2'], tufts: 0 },
+}[THEME];
+const SKY_TOP = new THREE.Color(TH.sky[0]), SKY_BOT = new THREE.Color(TH.sky[1]);
 scene.fog = new THREE.Fog(SKY_BOT.getHex(), 24, 60);
 {
   const skyMat = new THREE.ShaderMaterial({
@@ -71,6 +81,16 @@ const TINTS = {
   earth: [[1.08, 1.04, 0.96], [1.02, 0.98, 0.9], [1.12, 1.08, 1.0], [1.06, 1.0, 0.92]],
 };
 const grassM = pbrMats('grass', TINTS.grass), dirtM = pbrMats('dirt', TINTS.earth), stoneM = pbrMats('stone', TINTS.earth), gravelM = pbrMats('gravel', TINTS.earth);
+function themeMats(file, tint) {
+  const out = [];
+  for (let rr = 0; rr < 4; rr++) {
+    const map = tl.load(`assets/tex/themes/${file}.jpg`); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
+    map.center.set(0.5, 0.5); map.rotation = rr * Math.PI / 2;
+    out.push(new THREE.MeshStandardMaterial({ map, color: new THREE.Color(tint[0], tint[1], tint[2]), roughness: 0.95, metalness: 0, vertexColors: true }));
+  }
+  return out;
+}
+const tTop = TH.top ? themeMats(TH.top, TH.tint) : grassM, tSide = TH.side ? themeMats(TH.side, TH.tint.map((v) => v * 0.8)) : stoneM, tEarth = TH.side ? tSide : dirtM, tBed = TH.side ? tSide : gravelM;
 const pickMat = (arr, x, y, s) => arr[Math.floor(HASH(x, y, s) * arr.length) % arr.length];
 
 function bakeAO(geo, lo, hi, pow_ = 0.75) {
@@ -90,7 +110,7 @@ const wx = (x) => x - (C.W - 1) / 2, wz = (y) => y - (C.H - 1) / 2;
 const topY = (x, y) => (B.map[y][x] === '~' ? 0.3 : (B.hm[y][x] + 1) * LV);
 const world = new THREE.Group(); scene.add(world);
 {
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(C.W + 2.5, C.H + 2.5), new THREE.MeshStandardMaterial({ color: 0x3d4a2e, roughness: 1 }));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(C.W + 2.5, C.H + 2.5), new THREE.MeshStandardMaterial({ color: TH.ground, roughness: 1 }));
   g.rotation.x = -Math.PI / 2; g.position.y = -0.02; g.receiveShadow = true; world.add(g);
 }
 const mesh6 = (geo, mats) => new THREE.Mesh(geo, mats);
@@ -99,17 +119,17 @@ const pickMatInv = new THREE.MeshBasicMaterial({ visible: false });
 for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
   const t = B.map[y][x], h = B.hm[y][x];
   if (t === '~') {
-    const bed = mesh6(bedGeo, [pickMat(gravelM,x,y,3), pickMat(gravelM,x,y,4), pickMat(gravelM,x,y,5), pickMat(gravelM,x,y,6), pickMat(gravelM,x,y,7), pickMat(gravelM,x,y,8)]);
+    const bed = mesh6(bedGeo, [3, 4, 5, 6, 7, 8].map((s) => pickMat(tBed, x, y, s)));
     bed.position.set(wx(x), 0.15, wz(y)); bed.receiveShadow = true; world.add(bed); water.push([x, y]);
   } else {
     const ct = (h + 1) * LV;
     if (h > 0) {
-      const side = [pickMat(stoneM,x,y,1), pickMat(stoneM,x,y,2)];
-      const col = mesh6(colGeos[h], [side[0], side[1], pickMat(dirtM,x,y,9), pickMat(dirtM,x,y,10), side[1], side[0]]);
+      const side = [pickMat(TH.side ? tSide : stoneM,x,y,1), pickMat(TH.side ? tSide : stoneM,x,y,2)];
+      const col = mesh6(colGeos[h], [side[0], side[1], pickMat(tEarth,x,y,9), pickMat(tEarth,x,y,10), side[1], side[0]]);
       col.position.set(wx(x), h * LV / 2, wz(y)); col.castShadow = col.receiveShadow = true; world.add(col);
     }
-    const top = pickMat(grassM,x,y,0), eside = pickMat(dirtM,x,y,11);
-    const cap = mesh6(capGeo, [eside, eside, top, pickMat(dirtM,x,y,12), eside, eside]);
+    const top = pickMat(tTop,x,y,0), eside = pickMat(tEarth,x,y,11);
+    const cap = mesh6(capGeo, [eside, eside, top, pickMat(tEarth,x,y,12), eside, eside]);
     cap.position.set(wx(x), ct - LV / 2, wz(y)); cap.castShadow = cap.receiveShadow = true; world.add(cap);
     if (t === 'f') forest.push([x, y]);
   }
@@ -119,7 +139,7 @@ for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
 }
 
 const uTime = { value: 0 };
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x2e6da8, transparent: true, opacity: 0.78, roughness: 0.18, metalness: 0 });
+const waterMat = new THREE.MeshStandardMaterial({ color: TH.water[0], emissive: TH.water[1], emissiveIntensity: TH.water[1] ? 0.9 : 0, transparent: true, opacity: TH.water[1] ? 0.95 : 0.78, roughness: 0.18, metalness: 0 });
 waterMat.onBeforeCompile = (sh) => {
   sh.uniforms.uTime = uTime;
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -297,17 +317,17 @@ function scatter() {
     t.position.set(wx(x) + dx, topY(x, y), wz(y) + dz); t.rotation.y = rot; world.add(t);
   };
   forest.forEach(([x, y]) => {
-    const kinds = ['tree_pine', 'tree_leaf1', 'tree_leaf2'];
-    put(kinds[Math.floor(HASH(x, y, 20) * 3) % 3], x, y, (HASH(x, y, 21) - 0.5) * 0.2, (HASH(x, y, 22) - 0.5) * 0.2, 1.15 + HASH(x, y, 23) * 0.35, HASH(x, y, 24) * Math.PI * 2);
+    const kinds = TH.trees;
+    put(kinds[Math.floor(HASH(x, y, 20) * kinds.length) % kinds.length], x, y, (HASH(x, y, 21) - 0.5) * 0.2, (HASH(x, y, 22) - 0.5) * 0.2, 1.15 + HASH(x, y, 23) * 0.35, HASH(x, y, 24) * Math.PI * 2);
   });
   for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
     const t = B.map[y][x]; if (t === '~' || t === 'f') continue;
     const r = HASH(x, y, 30), n = 2 + Math.floor(HASH(x, y, 31) * 3);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < (TH.tufts ? n : 0); i++) {
       const a = HASH(x, y, 32 + i) * Math.PI * 2, rr = 0.3 + HASH(x, y, 36 + i) * 0.14;
       put(['grass1', 'grass2', 'grass3'][Math.floor(HASH(x, y, 40 + i) * 3) % 3], x, y, Math.cos(a) * rr, Math.sin(a) * rr, 0.13 + HASH(x, y, 44 + i) * 0.08, a);
     }
-    if (r < 0.22) put('bush1', x, y, 0.34 * (HASH(x, y, 50) - 0.5), 0.34 * (HASH(x, y, 51) - 0.5), 0.16, HASH(x, y, 52) * 6);
+    if (!TH.tufts) { /* no bushes */ } else if (r < 0.22) put('bush1', x, y, 0.34 * (HASH(x, y, 50) - 0.5), 0.34 * (HASH(x, y, 51) - 0.5), 0.16, HASH(x, y, 52) * 6);
     else if (r < 0.3) put('bush2', x, y, 0.3 * (HASH(x, y, 50) - 0.5), 0.3 * (HASH(x, y, 51) - 0.5), 0.13, HASH(x, y, 52) * 6);
     if (HASH(x, y, 55) < 0.16) put(HASH(x, y, 56) < 0.5 ? 'pebble' : 'rock1', x, y, 0.36 * (HASH(x, y, 57) - 0.5), 0.36 * (HASH(x, y, 58) - 0.5), 0.08 + HASH(x, y, 59) * 0.06, HASH(x, y, 60) * 6);
     if (HASH(x, y, 61) < 0.05) put('rock2', x, y, 0.3 * (HASH(x, y, 62) - 0.5), 0.3 * (HASH(x, y, 63) - 0.5), 0.3, HASH(x, y, 64) * 6);
