@@ -44,7 +44,7 @@
     const met = ids.filter((k) => seen[k]).length, beat = ids.filter((k) => kills[k]).length;
     const cards = ids.map((id) => {
       const c = C.MONSTERS[id], sn = seen[id], kl = kills[id] || 0;
-      const img = `assets/sprites/${c.sprite}.png`;
+      const img = `assets/sprites/${c.sprite}_e.png`;
       return `<div class="cc ${sn ? '' : 'lock'}"><div class="pt" style="background-image:url(${sn ? img : 'none'});${sn ? '' : 'filter:brightness(0)'}"><i>${sn ? '처치 ' + kl : '미조우'}</i></div><div class="bd"><div class="nm">${sn ? c.name : '???'}<em>${'★'.repeat(c.tier)}</em></div>${kl ? `<div class="stat"><span><b>HP</b>${c.hp}</span><span><b>공</b>${c.atk}</span><span><b>방</b>${c.def}</span><span><b>이동</b>${c.mov}</span><span><b>사거리</b>${c.rmin}-${c.rmax}</span></div><div class="sk">${(c.skills || []).map((s) => s.name).join(" · ") || "특수 스킬 없음"}</div>` : `<div class="sk">${sn ? '처치하면 능력치와 스킬이 기록됩니다.' : '아직 만나지 못했습니다.'}</div>`}</div></div>`;
     }).join('');
     h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${met} / ${ids.length}</b><span>조우</span></div><div class="st"><b>${beat} / ${ids.length}</b><span>처치 기록</span></div></div><h3>몬스터 도감</h3><div class="cgrid">${cards}</div>`);
