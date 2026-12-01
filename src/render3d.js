@@ -767,3 +767,9 @@ markDone(); refreshUi(); loop();
 if (hp.has('pick') && !noui) pickUnit(C.alive(B, 'P')[+hp.get('pick') || 0]); // 캡처 검증용
 if (hp.has('endtest') && !noui) { B.over = hp.get('endtest') === 'lose' ? 'lose' : 'win'; endCard(); }
 if (window.Snd && !noui) Snd.music(stage >= 29 ? 'boss' : 'battle');
+if (hp.has('tipdemo') && !noui) setTimeout(() => { // 캡처 검증용: 공격 모드로 첫 적 위에 예상 피해 툴팁 표시
+  const e = C.alive(B, 'E')[+hp.get('tipdemo') || 0]; if (!e || !sel) return;
+  mode = 'atk'; tgts = C.alive(B, 'E'); showHl(tgts.map((t) => [t.x, t.y]), hlRed); refreshUi();
+  const v = new THREE.Vector3(wx(e.x), topY(e.x, e.y) + 0.5, wz(e.y)).project(cam);
+  hoverTip([e.x, e.y], (v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight);
+}, 2500);
