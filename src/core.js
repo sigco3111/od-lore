@@ -1,0 +1,167 @@
+// 에테르 로어: 재기의 부대 - 핵심 규칙 (DOM 없음, node에서 테스트 가능)
+(function (root) {
+  const W = 8, H = 8;
+  const CLASSES = {
+    soldier: { name: '병사', icon: '🗡️', cost: 2, hp: 60, atk: 14, def: 6, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 1,
+      skill: { name: '강타', ether: 3, mult: 1.8, lv: 2, kind: 'dmg' }, unlock: null },
+    archer: { name: '궁수', icon: '🏹', cost: 2, hp: 44, atk: 13, def: 3, mov: 3, rmin: 2, rmax: 3, magic: false, tier: 1,
+      skill: { name: '관통사격', ether: 3, mult: 1.7, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: null },
+    rogue: { name: '도적', icon: '🗝️', cost: 3, hp: 46, atk: 16, def: 3, mov: 5, rmin: 1, rmax: 1, magic: false, tier: 2,
+      skill: { name: '급소찌르기', ether: 3, mult: 2.2, lv: 2, kind: 'dmg' }, unlock: { soldier: 3, archer: 2 } },
+    healer: { name: '치유사', icon: '✚', cost: 3, hp: 42, atk: 8, def: 3, mov: 3, rmin: 1, rmax: 2, magic: true, tier: 2,
+      skill: { name: '치유', ether: 3, mult: 0.45, lv: 2, kind: 'heal' }, unlock: { soldier: 2 } },
+    mage: { name: '마법사', icon: '🔮', cost: 4, hp: 38, atk: 18, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 2,
+      skill: { name: '화염구', ether: 4, mult: 1.5, lv: 2, kind: 'aoe' }, unlock: { archer: 3 } },
+  };
+  // 클래스 상성: 키 클래스가 값 클래스에게 강함(+25%)
+  const STRONG = { soldier: 'rogue', rogue: 'mage', mage: 'soldier', archer: 'healer', healer: 'archer' };
+  const TERRAIN = { '.': { name: '평지', cost: 1, def: 0 }, 'f': { name: '숲', cost: 2, def: 0.2 }, '~': { name: '물', cost: 99, def: 0 } };
+
+  const STAGES = [
+    { name: '1. 초원의 첫 전투', gold: 60, map: ['........', '........', '..f..f..', '........', '........', '..f..f..', '........', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['soldier', 1, 6, 1], ['soldier', 1, 6, 4], ['archer', 1, 7, 3]] },
+    { name: '2. 숲길 매복', gold: 90, map: ['..ff....', '..ff..~.', '......~.', '.f....~.', '.f......', '......f.', '..~~..f.', '........'],
+      player: [[0, 0], [0, 2], [0, 4], [0, 6]], enemy: [['soldier', 2, 6, 0], ['archer', 2, 7, 2], ['rogue', 1, 7, 5], ['archer', 2, 7, 7]] },
+    { name: '3. 강변의 수문장', gold: 140, map: ['........', '..~~~~..', '..~..~..', '..~..~..', '..~~.~..', '.f....f.', '........', '........'],
+      player: [[0, 7], [1, 7], [0, 5], [1, 5]], enemy: [['soldier', 2, 6, 2], ['mage', 2, 7, 3], ['healer', 1, 7, 5], ['archer', 2, 7, 1]] },
+  ];
+
+  const lvScale = (lv) => 1 + (lv - 1) * 0.1;
+  function newSave() {
+    return { gold: 100, cleared: {}, costCap: 6, levels: { soldier: 1, archer: 1, rogue: 0, healer: 0, mage: 0 }, squad: ['soldier', 'archer', 'soldier'] };
+  }
+  function isUnlocked(save, id) {
+    const u = CLASSES[id].unlock; if (!u) return true;
+    return Object.keys(u).every((k) => (save.levels[k] || 0) >= u[k]);
+  }
+  function levelCost(save, id) { return 40 + 30 * (save.levels[id] || 0); }
+  function levelUp(save, id) {
+    if (!isUnlocked(save, id)) return false;
+    const c = levelCost(save, id); if (save.gold < c) return false;
+    if ((save.levels[id] || 0) >= 10) return false;
+    save.gold -= c; save.levels[id] = (save.levels[id] || 0) + 1; return true;
+  }
+  function squadCost(squad) { return squad.reduce((s, id) => s + CLASSES[id].cost, 0); }
+  function squadValid(save) {
+    return save.squad.length > 0 && squadCost(save.squad) <= save.costCap && save.squad.every((id) => isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
+  }
+
+  function makeUnit(id, lv, team, x, y) {
+    const c = CLASSES[id], s = lvScale(lv);
+    const hp = Math.round(c.hp * s);
+    return { id, team, x, y, lv, hp, maxhp: hp, atk: Math.round(c.atk * s), def: Math.round(c.def * s), mov: c.mov, done: false };
+  }
+  function newBattle(save, stageIdx) {
+    const st = STAGES[stageIdx], units = [];
+    save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[1], p[0])); });
+    st.enemy.forEach((e) => units.push(makeUnit(e[0], e[1], 'E', e[2], e[3])));
+    return { stage: stageIdx, map: st.map, units, turn: 'P', ether: { P: 0, E: 0 }, count: 1, over: null, log: [] };
+  }
+  const at = (b, x, y) => b.units.find((u) => u.hp > 0 && u.x === x && u.y === y);
+  const alive = (b, team) => b.units.filter((u) => u.hp > 0 && u.team === team);
+  const dist = (a, x, y) => Math.abs(a.x - x) + Math.abs(a.y - y);
+
+  function reachable(b, u) {
+    const best = {}; const key = (x, y) => x + ',' + y; best[key(u.x, u.y)] = 0; const q = [[u.x, u.y]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const o = at(b, nx, ny); if (o && o.team !== u.team) continue;
+        const c = best[key(x, y)] + TERRAIN[b.map[ny][nx]].cost; if (c > u.mov) continue;
+        if (best[key(nx, ny)] === undefined || c < best[key(nx, ny)]) { best[key(nx, ny)] = c; q.push([nx, ny]); }
+      }
+    }
+    return Object.keys(best).map((k) => k.split(',').map(Number)).filter(([x, y]) => !at(b, x, y) || (x === u.x && y === u.y));
+  }
+  function range(u, skill) {
+    const c = CLASSES[u.id]; return [c.rmin, c.rmax + (skill && c.skill.rmaxBonus ? c.skill.rmaxBonus : 0)];
+  }
+  function targets(b, u, skill) {
+    const [mn, mx] = range(u, skill), heal = skill && CLASSES[u.id].skill.kind === 'heal';
+    return b.units.filter((t) => t.hp > 0 && (heal ? t.team === u.team : t.team !== u.team) && dist(u, t.x, t.y) >= (heal ? 0 : mn) && dist(u, t.x, t.y) <= mx);
+  }
+  function calcDmg(b, a, t, mult) {
+    const c = CLASSES[a.id]; let d = (a.atk * mult) - t.def * 0.5 * (c.magic ? 0.5 : 1) - 0; // 마법은 방어 일부 무시
+    if (STRONG[a.id] === t.id) d *= 1.25; if (STRONG[t.id] === a.id) d *= 0.85;
+    d *= 1 - TERRAIN[b.map[t.y][t.x]].def;
+    return Math.max(1, Math.round(d));
+  }
+  function hit(b, a, t, mult) {
+    const d = calcDmg(b, a, t, mult); t.hp = Math.max(0, t.hp - d);
+    b.ether[t.team] += Math.ceil(d / 10); // 피격 시 에테르 충전
+    b.log.push(`${CLASSES[a.id].name} -> ${CLASSES[t.id].name} ${d}`); return d;
+  }
+  // action: {unit, to:[x,y], kind:'attack'|'skill'|'wait', target:unit}
+  function act(b, a) {
+    const u = a.unit; if (b.over || u.done || u.team !== b.turn) return false;
+    if (a.to && !reachable(b, u).some(([x, y]) => x === a.to[0] && y === a.to[1])) return false;
+    if (a.to) { u.x = a.to[0]; u.y = a.to[1]; }
+    const c = CLASSES[u.id];
+    if (a.kind === 'attack' || a.kind === 'skill') {
+      const sk = a.kind === 'skill'; if (!a.target || !targets(b, u, sk).includes(a.target)) return false;
+      if (sk) { if (u.lv < c.skill.lv || b.ether[u.team] < c.skill.ether) return false; b.ether[u.team] -= c.skill.ether; }
+      if (sk && c.skill.kind === 'heal') { const h = Math.round(a.target.maxhp * c.skill.mult); a.target.hp = Math.min(a.target.maxhp, a.target.hp + h); }
+      else if (sk && c.skill.kind === 'aoe') b.units.filter((t) => t.hp > 0 && t.team !== u.team && dist(a.target, t.x, t.y) <= 1).forEach((t) => hit(b, u, t, c.skill.mult));
+      else hit(b, u, a.target, sk ? c.skill.mult : 1);
+    }
+    u.done = true; checkOver(b);
+    if (!b.over && alive(b, b.turn).every((x) => x.done)) endTurn(b);
+    return true;
+  }
+  function checkOver(b) { if (!alive(b, 'E').length) b.over = 'win'; else if (!alive(b, 'P').length) b.over = 'lose'; }
+  // 원작식: 양측이 번갈아 한 기씩 행동. 한 기가 행동하면 상대 차례.
+  function endTurn(b) {
+    if (b.over) return;
+    const other = b.turn === 'P' ? 'E' : 'P';
+    if (!alive(b, other).some((x) => !x.done)) b.units.forEach((x) => (x.done = false));
+    b.turn = other; b.count++; b.ether[other] += 1; // 턴마다 소량 충전
+  }
+  // 한 기만 행동 후 턴 교대
+  const _act = act;
+  function actOne(b, a) { const ok = _act(b, a); if (ok && !b.over && b.turn === a.unit.team) endTurn(b); return ok; }
+
+  function aiPick(b, team) {
+    const mine = alive(b, team).filter((u) => !u.done); let best = null;
+    for (const u of mine) {
+      for (const [x, y] of reachable(b, u)) {
+        const saved = [u.x, u.y]; u.x = x; u.y = y;
+        const c = CLASSES[u.id];
+        const opts = [{ kind: 'attack' }];
+        if (u.lv >= c.skill.lv && b.ether[team] >= c.skill.ether) opts.push({ kind: 'skill' });
+        for (const o of opts) {
+          for (const t of targets(b, u, o.kind === 'skill')) {
+            let sc;
+            if (o.kind === 'skill' && c.skill.kind === 'heal') sc = (t.maxhp - t.hp) * 1.2 - 10;
+            else {
+              const m = o.kind === 'skill' ? c.skill.mult : 1; const d = Math.min(t.hp, calcDmg(b, u, t, m));
+              sc = d + (d >= t.hp ? 40 : 0) - (o.kind === 'skill' ? c.skill.ether * 2 : 0);
+              if (o.kind === 'skill' && c.skill.kind === 'aoe') sc += 10;
+            }
+            if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, target: t };
+          }
+        }
+        u.x = saved[0]; u.y = saved[1];
+      }
+    }
+    if (best) return { unit: best.unit, to: best.to, kind: best.kind, target: best.target };
+    // 공격 불가: 가장 가까운 적에게 접근
+    const foes = alive(b, team === 'P' ? 'E' : 'P'); let mv = null;
+    for (const u of mine) for (const [x, y] of reachable(b, u)) {
+      const d = Math.min(...foes.map((f) => Math.abs(f.x - x) + Math.abs(f.y - y)));
+      if (!mv || d < mv.d) mv = { d, unit: u, to: [x, y], kind: 'wait' };
+    }
+    return mv && { unit: mv.unit, to: mv.to, kind: 'wait' };
+  }
+  function aiStep(b) { const a = aiPick(b, b.turn); if (!a) { endTurn(b); return false; } return actOne(b, a); }
+
+  function finish(save, b) {
+    if (b.over !== 'win') { const g = Math.round(STAGES[b.stage].gold * 0.3); save.gold += g; return { gold: g, first: false }; }
+    const st = STAGES[b.stage], first = !save.cleared[b.stage]; const gold = first ? st.gold : Math.round(st.gold / 2);
+    save.gold += gold; if (first) { save.cleared[b.stage] = true; save.costCap += 1; }
+    return { gold, first };
+  }
+
+  root.Core = { W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  if (typeof module !== 'undefined') module.exports = root.Core;
+})(typeof window !== 'undefined' ? window : globalThis);
