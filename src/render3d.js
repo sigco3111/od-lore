@@ -7,9 +7,12 @@ const C = window.Core;
 const hp = new URLSearchParams(location.hash.slice(1));
 const stage = +(hp.get('s') || 0);
 let az = +(hp.get('az') || 45), el = +(hp.get('el') || 35), zoom = +(hp.get('z') || 1);
-const noenv = hp.has('noenv');
-const LV = 0.5; // 높이 1단계 = 0.5 블록
-const save = C.newSave(), B = C.newBattle(save, stage);
+const noenv = hp.has('noenv'), noui = hp.has('noui');
+const LV = 0.5;
+const KEY = 'od-lore-save-v1';
+const save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
+const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
+const B = C.newBattle(save, stage);
 const HASH = (x, y, s = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (s * 83492791); h = (h ^ (h >>> 13)) * 0x5bd1e995; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -17,20 +20,19 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWid
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-if (hp.has('noui')) { const h = document.getElementById('hint'); if (h) h.style.display = 'none'; }
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const SKY_TOP = new THREE.Color(0x6ea8de), SKY_BOT = new THREE.Color(0xdfe9ef);
 scene.fog = new THREE.Fog(SKY_BOT.getHex(), 24, 60);
-{ // 하늘 그라데이션 돔
+{
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: SKY_TOP }, bot: { value: SKY_BOT } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float t = clamp(normalize(vP).y * 1.6 + 0.25, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, t), 1.0); }',
   });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 12), skyMat); scene.add(dome);
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(90, 24, 12), skyMat));
 }
 
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 200);
@@ -45,11 +47,9 @@ const sun = new THREE.DirectionalLight(0xfff0d8, 2.7); sun.position.set(-7, 12, 
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; scene.add(sun);
 
-// PBR 텍스처 (Wild Fields 1648 / Poly Haven, CC0): 칸마다 회전·색조 변화
 const tl = new THREE.TextureLoader();
 function pbrMats(base, tints) {
-  const out = [];
-  const maps = [], nors = [];
+  const out = [], maps = [], nors = [];
   for (let r = 0; r < 4; r++) {
     const map = tl.load(`assets/tex/pbr/${base}_diff.jpg`); map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
@@ -64,15 +64,13 @@ function pbrMats(base, tints) {
   }));
   return out;
 }
-// 텍스처는 밝게 전처리됨. 칸마다 미세 명도·색조 차만
 const TINTS = {
   grass: [[1.0, 1.0, 1.0], [0.95, 1.0, 0.93], [1.04, 1.05, 1.0], [0.91, 0.97, 0.88]],
   earth: [[1.08, 1.04, 0.96], [1.02, 0.98, 0.9], [1.12, 1.08, 1.0], [1.06, 1.0, 0.92]],
 };
 const grassM = pbrMats('grass', TINTS.grass), dirtM = pbrMats('dirt', TINTS.earth), stoneM = pbrMats('stone', TINTS.earth), gravelM = pbrMats('gravel', TINTS.earth);
-const pick = (arr, x, y, s) => arr[Math.floor(HASH(x, y, s) * arr.length) % arr.length];
+const pickMat = (arr, x, y, s) => arr[Math.floor(HASH(x, y, s) * arr.length) % arr.length];
 
-// 정점 AO: 기둥 아래로 갈수록 어둡게
 function bakeAO(geo, lo, hi, pow_ = 0.75) {
   const p = geo.attributes.position, col = new Float32Array(p.count * 3);
   let mn = Infinity, mx = -Infinity; for (let i = 0; i < p.count; i++) { mn = Math.min(mn, p.getY(i)); mx = Math.max(mx, p.getY(i)); }
@@ -81,7 +79,7 @@ function bakeAO(geo, lo, hi, pow_ = 0.75) {
   return geo;
 }
 const GAP = 0.96;
-const capGeo = bakeAO(new RoundedBoxGeometry(GAP, LV, GAP, 2, 0.045).translate(0, 0, 0), 0.86, 1);
+const capGeo = bakeAO(new RoundedBoxGeometry(GAP, LV, GAP, 2, 0.045), 0.86, 1);
 const colGeos = {};
 for (let h = 1; h <= 3; h++) colGeos[h] = bakeAO(new RoundedBoxGeometry(GAP, h * LV, GAP, 2, 0.045), 0.6, 1);
 const bedGeo = bakeAO(new RoundedBoxGeometry(GAP, 0.3, GAP, 2, 0.03), 0.78, 1);
@@ -89,31 +87,35 @@ const bedGeo = bakeAO(new RoundedBoxGeometry(GAP, 0.3, GAP, 2, 0.03), 0.78, 1);
 const wx = (x) => x - (C.W - 1) / 2, wz = (y) => y - (C.H - 1) / 2;
 const topY = (x, y) => (B.map[y][x] === '~' ? 0.3 : (B.hm[y][x] + 1) * LV);
 const world = new THREE.Group(); scene.add(world);
-{ // 맵 아래 바닥판 (틈·그림자 받이, 맵보다 약간 크게: 공중 섬 느낌)
+{
   const g = new THREE.Mesh(new THREE.PlaneGeometry(C.W + 2.5, C.H + 2.5), new THREE.MeshStandardMaterial({ color: 0x3d4a2e, roughness: 1 }));
   g.rotation.x = -Math.PI / 2; g.position.y = -0.02; g.receiveShadow = true; world.add(g);
 }
 const mesh6 = (geo, mats) => new THREE.Mesh(geo, mats);
-const forest = [], water = [];
+const forest = [], water = [], pickPlanes = [];
+const pickMatInv = new THREE.MeshBasicMaterial({ visible: false });
 for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
   const t = B.map[y][x], h = B.hm[y][x];
   if (t === '~') {
-    const bed = mesh6(bedGeo, [pick(gravelM, x, y, 3), pick(gravelM, x, y, 4), pick(gravelM, x, y, 5), pick(gravelM, x, y, 6), pick(gravelM, x, y, 7), pick(gravelM, x, y, 8)]);
-    bed.position.set(wx(x), 0.15, wz(y)); bed.receiveShadow = true; world.add(bed); water.push([x, y]); continue;
+    const bed = mesh6(bedGeo, [pickMat(gravelM,x,y,3), pickMat(gravelM,x,y,4), pickMat(gravelM,x,y,5), pickMat(gravelM,x,y,6), pickMat(gravelM,x,y,7), pickMat(gravelM,x,y,8)]);
+    bed.position.set(wx(x), 0.15, wz(y)); bed.receiveShadow = true; world.add(bed); water.push([x, y]);
+  } else {
+    const ct = (h + 1) * LV;
+    if (h > 0) {
+      const side = [pickMat(stoneM,x,y,1), pickMat(stoneM,x,y,2)];
+      const col = mesh6(colGeos[h], [side[0], side[1], pickMat(dirtM,x,y,9), pickMat(dirtM,x,y,10), side[1], side[0]]);
+      col.position.set(wx(x), h * LV / 2, wz(y)); col.castShadow = col.receiveShadow = true; world.add(col);
+    }
+    const top = pickMat(grassM,x,y,0), eside = pickMat(dirtM,x,y,11);
+    const cap = mesh6(capGeo, [eside, eside, top, pickMat(dirtM,x,y,12), eside, eside]);
+    cap.position.set(wx(x), ct - LV / 2, wz(y)); cap.castShadow = cap.receiveShadow = true; world.add(cap);
+    if (t === 'f') forest.push([x, y]);
   }
-  const ct = (h + 1) * LV;
-  if (h > 0) {
-    const side = [pick(stoneM, x, y, 1), pick(stoneM, x, y, 2)];
-    const col = mesh6(colGeos[h], [side[0], side[1], pick(dirtM, x, y, 9), pick(dirtM, x, y, 10), side[1], side[0]]);
-    col.position.set(wx(x), h * LV / 2, wz(y)); col.castShadow = col.receiveShadow = true; world.add(col);
-  }
-  const top = pick(grassM, x, y, 0), eside = pick(dirtM, x, y, 11);
-  const cap = mesh6(capGeo, [eside, eside, top, pick(dirtM, x, y, 12), eside, eside]);
-  cap.position.set(wx(x), ct - LV / 2, wz(y)); cap.castShadow = cap.receiveShadow = true; world.add(cap);
-  if (t === 'f') forest.push([x, y]);
+  const pp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pickMatInv);
+  pp.rotation.x = -Math.PI / 2; pp.position.set(wx(x), topY(x, y) + 0.02, wz(y)); pp.userData = { x, y };
+  world.add(pp); pickPlanes.push(pp);
 }
 
-// 물: 반투명 + 물결(버텍스 파형)
 const uTime = { value: 0 };
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x2e6da8, transparent: true, opacity: 0.78, roughness: 0.18, metalness: 0 });
 waterMat.onBeforeCompile = (sh) => {
@@ -128,64 +130,134 @@ for (const [x, y] of water) {
   w.rotation.x = -Math.PI / 2; w.position.set(wx(x), 0.36, wz(y)); w.receiveShadow = true; world.add(w);
 }
 
-// 유닛: 생성 스프라이트 빌보드 (없는 클래스는 캡슐 토큰)
+// ===== 유닛 비주얼 =====
+const UNIT_H = 1.12;
 const spriteTex = {};
-for (const k of ['soldier_p', 'soldier_e', 'archer_p', 'archer_e']) {
-  const t = tl.load(`assets/sprites/${k}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; spriteTex[k] = t;
+for (const cls of ['soldier', 'archer', 'rogue', 'healer', 'mage']) for (const t of ['p', 'e']) {
+  const k = `${cls}_${t}`, tx = tl.load(`assets/sprites/${k}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteTex[k] = tx;
 }
-for (const u of B.units) {
-  if (u.hp <= 0) continue;
+const unitObjs = new Map(); // unit -> {root, mat, hpCv, hpTex, hpSp}
+function unitBaseY(u) { return topY(u.x, u.y); }
+function makeHpBar(u) {
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 12;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(0.56, 0.105, 1); sp.renderOrder = 9;
+  return { cv, tex, sp };
+}
+function drawHp(u) {
+  const o = unitObjs.get(u); if (!o) return;
+  const g = o.hpCv.getContext('2d'); g.clearRect(0, 0, 64, 12);
+  g.fillStyle = 'rgba(10,10,14,.85)'; g.fillRect(0, 0, 64, 12);
+  g.fillStyle = u.team === 'P' ? '#4fc27a' : '#e05545'; g.fillRect(1.5, 1.5, 61 * Math.max(0, u.hp) / u.maxhp, 9);
+  o.hpTex.needsUpdate = true;
+}
+function makeUnitObj(u) {
+  const root = new THREE.Group();
   const key = `${u.id}_${u.team.toLowerCase()}`;
+  let bodyMat = null;
   if (spriteTex[key]) {
-    const sm = new THREE.SpriteMaterial({ map: spriteTex[key], transparent: true, alphaTest: 0.08 });
-    const sp = new THREE.Sprite(sm);
-    const h = 1.12; sp.scale.set(h * 2 / 3, h, 1);
-    sp.position.set(wx(u.x), topY(u.x, u.y) + h / 2 - 0.03, wz(u.y));
-    world.add(sp); continue;
+    bodyMat = new THREE.SpriteMaterial({ map: spriteTex[key], transparent: true, alphaTest: 0.08 });
+    const sp = new THREE.Sprite(bodyMat);
+    sp.scale.set(UNIT_H * 2 / 3, UNIT_H, 1); sp.position.y = UNIT_H / 2 - 0.03; root.add(sp);
+  } else {
+    const col = u.team === 'P' ? 0x2d6fd6 : 0xc0392b;
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.26, 4, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 })); body.position.y = 0.33; body.castShadow = true; root.add(body);
   }
-  const g = new THREE.Group(), col = u.team === 'P' ? 0x2d6fd6 : 0xc0392b;
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.26, 4, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 })); body.position.y = 0.33;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1d6b0, roughness: 0.7 })); head.position.y = 0.68;
-  const cls = { rogue: 0x555566, healer: 0xf2f2f2, mage: 0x8a4fd0 }[u.id] || 0x9aa4b2;
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.22, 12), new THREE.MeshStandardMaterial({ color: cls, roughness: 0.6 })); hat.position.y = 0.9;
-  [body, head, hat].forEach((m) => { m.castShadow = true; g.add(m); }); g.position.set(wx(u.x), topY(u.x, u.y), wz(u.y)); world.add(g);
+  const hb = makeHpBar(u); hb.sp.position.y = UNIT_H + 0.18; root.add(hb.sp);
+  root.position.set(wx(u.x), unitBaseY(u), wz(u.y));
+  world.add(root);
+  const obj = { root, mat: bodyMat, hpCv: hb.cv, hpTex: hb.tex, hpSp: hb.sp };
+  unitObjs.set(u, obj); drawHp(u);
+  return obj;
+}
+for (const u of B.units) if (u.hp > 0) makeUnitObj(u);
+
+// 선택 링
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 28), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 5; world.add(ring);
+// 하이라이트 칸
+const hlGroup = new THREE.Group(); world.add(hlGroup);
+const hlGeo = new THREE.PlaneGeometry(GAP * 0.94, GAP * 0.94);
+const hlBlue = new THREE.MeshBasicMaterial({ color: 0x3f8fff, transparent: true, opacity: 0.4, depthWrite: false });
+const hlRed = new THREE.MeshBasicMaterial({ color: 0xff4646, transparent: true, opacity: 0.45, depthWrite: false });
+const hlGreen = new THREE.MeshBasicMaterial({ color: 0x53e08a, transparent: true, opacity: 0.45, depthWrite: false });
+function showHl(tiles, mat) {
+  hlGroup.clear();
+  for (const [x, y] of tiles) {
+    const m = new THREE.Mesh(hlGeo, mat); m.rotation.x = -Math.PI / 2;
+    m.position.set(wx(x), topY(x, y) + 0.03, wz(y)); m.renderOrder = 4; hlGroup.add(m);
+  }
+}
+// 곡선 가이드라인 (이동 추적 / 공격 아크)
+let guide = null;
+function setGuide(points, color) {
+  if (guide) { world.remove(guide); guide.geometry.dispose(); guide = null; }
+  if (!points || points.length < 2) return;
+  const curve = points.length === 3
+    ? new THREE.QuadraticBezierCurve3(points[0], points[1], points[2])
+    : new THREE.CatmullRomCurve3(points);
+  const pts = curve.getPoints(Math.max(16, points.length * 10));
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  guide = new THREE.Line(g, new THREE.LineDashedMaterial({ color, dashSize: 0.09, gapSize: 0.06, transparent: true, opacity: 0.95, depthTest: false }));
+  guide.computeLineDistances(); guide.renderOrder = 8; world.add(guide);
+}
+function attackArc(a, tx, ty, color) {
+  const s = new THREE.Vector3(wx(a.x), unitBaseY(a) + 0.95, wz(a.y));
+  const e = new THREE.Vector3(wx(tx), topY(tx, ty) + 0.55, wz(ty));
+  const d = s.distanceTo(e);
+  const mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
+  setGuide([s, mid, e], color);
+}
+function movePath(u, tx, ty) { // core 규칙 BFS + 경로 복원
+  const key = (x, y) => x + ',' + y;
+  const best = { [key(u.x, u.y)]: 0 }, par = {};
+  const q = [[u.x, u.y]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C.W || ny >= C.H) continue;
+      const o = C.at(B, nx, ny); if (o && o.team !== u.team) continue;
+      const dh = B.hm[ny][nx] - B.hm[y][x]; if (dh > 1 || dh < -2) continue;
+      const c = best[key(x, y)] + C.TERRAIN[B.map[ny][nx]].cost + (dh > 0 ? 1 : 0); if (c > u.mov) continue;
+      if (best[key(nx, ny)] === undefined || c < best[key(nx, ny)]) { best[key(nx, ny)] = c; par[key(nx, ny)] = [x, y]; q.push([nx, ny]); }
+    }
+  }
+  if (best[key(tx, ty)] === undefined) return null;
+  const path = [[tx, ty]]; let cur = [tx, ty];
+  while (par[key(cur[0], cur[1])]) { cur = par[key(cur[0], cur[1])]; path.unshift(cur); }
+  return path;
+}
+function moveGuide(u, tx, ty) {
+  const path = movePath(u, tx, ty); if (!path) return setGuide(null);
+  setGuide(path.map(([x, y]) => new THREE.Vector3(wx(x), topY(x, y) + 0.28, wz(y))), 0x9fd0ff);
 }
 
-// KayKit Forest Nature Pack (CC0): 나무·풀·덤불·바위
+// KayKit Forest 소품
 const NAMES = ['tree_pine', 'tree_leaf1', 'tree_leaf2', 'grass1', 'grass2', 'grass3', 'bush1', 'bush2', 'pebble', 'rock1', 'rock2'];
 const protos = {};
 const glt = new GLTFLoader();
 NAMES.forEach((n) => glt.load(`assets/models/nature/${n}.gltf`, (gl) => {
-  const o = gl.scene; o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) { m.material.roughness = 0.9; } } });
+  const o = gl.scene; o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) m.material.roughness = 0.9; } });
   const box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const w = new THREE.Group(); o.position.set(-ctr.x, -box.min.y, -ctr.z); w.add(o); w.userData.h = sz.y; protos[n] = w;
 }, undefined, (e) => console.error('gltf', n, e)));
-
 function scatter() {
-  const put = (name, x, y, dx, dz, targetH, rot, tint) => {
+  const put = (name, x, y, dx, dz, targetH, rot) => {
     const p = protos[name]; if (!p) return;
-    const t = tint ? p.clone(true) : p.clone(true);
-    const s = targetH / p.userData.h; t.scale.setScalar(s);
-    t.position.set(wx(x) + dx, topY(x, y) - (B.map[y][x] === '~' ? 0 : 0), wz(y) + dz);
-    t.rotation.y = rot;
-    world.add(t);
+    const t = p.clone(true), s = targetH / p.userData.h; t.scale.setScalar(s);
+    t.position.set(wx(x) + dx, topY(x, y), wz(y) + dz); t.rotation.y = rot; world.add(t);
   };
-  // 숲 나무: 침엽수 + 활엽수
-  forest.forEach(([x, y], k) => {
+  forest.forEach(([x, y]) => {
     const kinds = ['tree_pine', 'tree_leaf1', 'tree_leaf2'];
-    const kind = kinds[Math.floor(HASH(x, y, 20) * 3) % 3];
-    put(kind, x, y, (HASH(x, y, 21) - 0.5) * 0.2, (HASH(x, y, 22) - 0.5) * 0.2, 1.15 + HASH(x, y, 23) * 0.35, HASH(x, y, 24) * Math.PI * 2);
+    put(kinds[Math.floor(HASH(x, y, 20) * 3) % 3], x, y, (HASH(x, y, 21) - 0.5) * 0.2, (HASH(x, y, 22) - 0.5) * 0.2, 1.15 + HASH(x, y, 23) * 0.35, HASH(x, y, 24) * Math.PI * 2);
   });
-  // 평지 장식: 풀 숲·덤불·돌 (가장자리 쪽, 중앙 유닛 자리 피함)
   for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
     const t = B.map[y][x]; if (t === '~' || t === 'f') continue;
-    const r = HASH(x, y, 30);
-    // 풀 숲: 칸 가장자리에 2~4개
-    const n = 2 + Math.floor(HASH(x, y, 31) * 3);
+    const r = HASH(x, y, 30), n = 2 + Math.floor(HASH(x, y, 31) * 3);
     for (let i = 0; i < n; i++) {
       const a = HASH(x, y, 32 + i) * Math.PI * 2, rr = 0.3 + HASH(x, y, 36 + i) * 0.14;
-      const g = ['grass1', 'grass2', 'grass3'][Math.floor(HASH(x, y, 40 + i) * 3) % 3];
-      put(g, x, y, Math.cos(a) * rr, Math.sin(a) * rr, 0.13 + HASH(x, y, 44 + i) * 0.08, a);
+      put(['grass1', 'grass2', 'grass3'][Math.floor(HASH(x, y, 40 + i) * 3) % 3], x, y, Math.cos(a) * rr, Math.sin(a) * rr, 0.13 + HASH(x, y, 44 + i) * 0.08, a);
     }
     if (r < 0.22) put('bush1', x, y, 0.34 * (HASH(x, y, 50) - 0.5), 0.34 * (HASH(x, y, 51) - 0.5), 0.16, HASH(x, y, 52) * 6);
     else if (r < 0.3) put('bush2', x, y, 0.3 * (HASH(x, y, 50) - 0.5), 0.3 * (HASH(x, y, 51) - 0.5), 0.13, HASH(x, y, 52) * 6);
@@ -193,8 +265,6 @@ function scatter() {
     if (HASH(x, y, 61) < 0.05) put('rock2', x, y, 0.3 * (HASH(x, y, 62) - 0.5), 0.3 * (HASH(x, y, 63) - 0.5), 0.3, HASH(x, y, 64) * 6);
   }
 }
-
-// HDR 환경광 (Kervan 팩의 Poly Haven Qwantani, CC0)
 if (!noenv) {
   new HDRLoader().load('assets/env/sky.hdr', (hdr) => {
     const pm = new THREE.PMREMGenerator(renderer); pm.compileEquirectangularShader();
@@ -202,15 +272,246 @@ if (!noenv) {
     hdr.dispose(); pm.dispose();
   }, undefined, (e) => console.error('hdr', e));
 }
-// 모든 로드가 끝나면 소품을 심고 준비 플래그를 세운다
 THREE.DefaultLoadingManager.onLoad = () => { scatter(); window.__ready = true; };
 THREE.DefaultLoadingManager.onError = (u) => console.error('load', u);
 
-// 드래그 회전, 휠 확대
-let drag = null; const el_ = renderer.domElement;
-el_.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; el_.setPointerCapture(e.pointerId); });
-el_.addEventListener('pointermove', (e) => { if (!drag) return; az -= (e.clientX - drag[0]) * 0.4; el = Math.max(15, Math.min(70, el + (e.clientY - drag[1]) * 0.25)); drag = [e.clientX, e.clientY]; });
-el_.addEventListener('pointerup', () => (drag = null));
+// ===== 애니메이션 =====
+const anims = [];
+function tween(dur, fn) { return new Promise((res) => anims.push({ t: 0, dur, fn, res })); }
+function tickAnims(dt) {
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i]; a.t += dt; const k = Math.min(1, a.t / a.dur);
+    a.fn(k);
+    if (k >= 1) { anims.splice(i, 1); a.res(); }
+  }
+}
+async function animMove(u, path) {
+  const o = unitObjs.get(u); if (!o || !path || path.length < 2) return;
+  for (let i = 1; i < path.length; i++) {
+    const [fx, fy] = path[i - 1], [tx2, ty2] = path[i];
+    const from = new THREE.Vector3(wx(fx), topY(fx, fy), wz(fy)), to = new THREE.Vector3(wx(tx2), topY(tx2, ty2), wz(ty2));
+    await tween(0.14 / speed, (k) => { o.root.position.lerpVectors(from, to, k); o.root.position.y += Math.sin(k * Math.PI) * 0.12; });
+  }
+}
+async function animProjectile(a, tx, ty, color) {
+  const s = new THREE.Vector3(wx(a.x), topY(a.x, a.y) + 0.95, wz(a.y));
+  const e = new THREE.Vector3(wx(tx), topY(tx, ty) + 0.55, wz(ty));
+  const d = s.distanceTo(e), mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
+  const curve = new THREE.QuadraticBezierCurve3(s, mid, e);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color }));
+  world.add(ball);
+  await tween(Math.max(0.2, 0.42 / speed), (k) => curve.getPoint(k, ball.position));
+  world.remove(ball); ball.geometry.dispose();
+}
+function floatText(x, y, text, color) {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48;
+  const g = cv.getContext('2d'); g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
+  g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, 64, 34); g.fillStyle = color; g.fillText(text, 64, 34);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(0.7, 0.26, 1); sp.renderOrder = 10; sp.position.set(wx(x), topY(x, y) + 1.35, wz(y)); world.add(sp);
+  tween(0.95 / Math.sqrt(speed), (k) => { sp.position.y = topY(x, y) + 1.35 + k * 0.55; sp.material.opacity = 1 - k * k; }).then(() => { world.remove(sp); tex.dispose(); });
+}
+async function animDeath(u) {
+  const o = unitObjs.get(u); if (!o) return;
+  const y0 = o.root.position.y;
+  await tween(0.5 / speed, (k) => { o.root.position.y = y0 - k * 0.35; if (o.mat) o.mat.opacity = 1 - k; o.hpSp.material.opacity = 1 - k; });
+  world.remove(o.root); unitObjs.delete(u);
+}
+
+// ===== 게임 상태 =====
+let sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false;
+const ui = {};
+if (!noui) {
+  const css = document.createElement('style');
+  css.textContent = `.odbar{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(16,20,30,.82);color:#e8e6df;padding:8px 12px;border-radius:10px;font:13px system-ui,sans-serif;z-index:5;backdrop-filter:blur(4px)}
+  .odbar button{background:#2a3350;color:#e8e6df;border:1px solid #445;border-radius:8px;padding:6px 12px;font:13px system-ui;cursor:pointer}
+  .odbar button:disabled{opacity:.4;cursor:default}
+  .odbar button.on{background:#3d6ecf}
+  #odtop{top:10px} #odacts{bottom:52px} #odlog{bottom:10px;max-width:90vw;color:#b9c2d8;font-size:12px}
+  #odend{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.66);z-index:9}
+  #odend .card{background:#1b2130;color:#fff;padding:28px 36px;border-radius:14px;text-align:center;font:16px system-ui}
+  #odend button{margin-top:14px;background:#3d6ecf;color:#fff;border:0;border-radius:8px;padding:10px 22px;font:15px;cursor:pointer}`;
+  document.head.appendChild(css);
+  const top = document.createElement('div'); top.className = 'odbar'; top.id = 'odtop';
+  top.innerHTML = `<span id="odinfo"></span><button id="odauto">위임 OFF</button><button id="odspd">속도 x1</button><button id="odquit">로비로</button>`;
+  document.body.appendChild(top);
+  const acts = document.createElement('div'); acts.className = 'odbar'; acts.id = 'odacts'; acts.style.display = 'none'; document.body.appendChild(acts);
+  const log = document.createElement('div'); log.className = 'odbar'; log.id = 'odlog'; document.body.appendChild(log);
+  ui.info = top.querySelector('#odinfo'); ui.acts = acts; ui.log = log;
+  top.querySelector('#odauto').onclick = (e) => { auto = !auto; e.target.textContent = '위임 ' + (auto ? 'ON' : 'OFF'); e.target.classList.toggle('on', auto); loop(); };
+  top.querySelector('#odspd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '속도 x' + speed; };
+  top.querySelector('#odquit').onclick = () => { location.href = 'index.html'; };
+}
+function refreshUi() {
+  if (noui) return;
+  ui.info.textContent = `턴 ${B.count} · ${B.turn === 'P' ? (auto ? '아군(위임)' : '아군 차례') : '적 차례'} · 오드 ${B.od.P} (적 ${B.od.E})`;
+  ui.log.textContent = B.log.slice(-6).join('  |  ');
+  ui.acts.style.display = 'none'; ui.acts.innerHTML = '';
+  if (!sel || mode === 'move' || B.turn !== 'P' || auto) return;
+  const u = sel.unit, c = C.CLASSES[u.id];
+  const mk = (t, f, d) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!d; b.onclick = f; ui.acts.appendChild(b); };
+  mk('공격', () => { tgts = C.targets(B, u, false); mode = 'atk'; showHl(tgts.map((t) => [t.x, t.y]), hlRed); refreshUi(); }, !C.targets(B, u, false).length);
+  const heal = c.skill.kind === 'heal';
+  const okSk = u.lv >= c.skill.lv && B.od.P >= c.skill.od && C.targets(B, u, true).length;
+  mk(`${c.skill.name} (OD${c.skill.od})`, () => { tgts = C.targets(B, u, true); mode = 'skill'; showHl(tgts.map((t) => [t.x, t.y]), heal ? hlGreen : hlRed); refreshUi(); }, !okSk);
+  mk('대기', () => exec({ unit: u, to: null, kind: 'wait' }));
+  mk('이동 취소', () => { u.x = sel.ux; u.y = sel.uy; snapUnit(u); sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; refreshUi(); });
+  ui.acts.style.display = 'flex';
+}
+function snapUnit(u) { const o = unitObjs.get(u); if (o) o.root.position.set(wx(u.x), unitBaseY(u), wz(u.y)); }
+function updateRing() {
+  if (sel && sel.unit.hp > 0) { ring.visible = true; ring.position.set(wx(sel.unit.x), unitBaseY(sel.unit) + 0.04, wz(sel.unit.y)); }
+  else ring.visible = false;
+}
+function markDone() { for (const [u, o] of unitObjs) if (o.mat) o.mat.color.setHex(u.done && u.team === 'P' ? 0x8a8a8a : 0xffffff); }
+
+async function exec(a) { // 행동 실행 + 연출
+  busy = true; sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; refreshUi();
+  const u = a.unit, before = new Map(B.units.map((x) => [x, x.hp]));
+  const path = a.to ? movePath(u, a.to[0], a.to[1]) : null;
+  const from = [u.x, u.y];
+  const ok = C.act(B, a);
+  if (!ok) { busy = false; refreshUi(); return; }
+  if (path && path.length > 1) await animMove(u, path);
+  else snapUnit(u);
+  if (a.kind === 'attack' || a.kind === 'skill') {
+    const c = C.CLASSES[u.id], heal = a.kind === 'skill' && c.skill.kind === 'heal';
+    await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, heal ? 0x53e08a : a.kind === 'skill' ? 0xff9a3d : 0xffe08a);
+    for (const [x, hp0] of before) {
+      const d = x.hp - hp0; if (!d) continue;
+      floatText(x.x, x.y, d > 0 ? '+' + d : '' + d, d > 0 ? '#6fe89a' : '#ffd34d');
+      drawHp(x);
+      if (x.hp <= 0) animDeath(x);
+    }
+    await tween(0.45 / speed, () => {});
+  }
+  markDone(); busy = false; refreshUi(); loop();
+}
+function pickUnit(u) {
+  sel = { unit: u, to: null, ux: u.x, uy: u.y }; mode = 'move';
+  reach = C.reachable(B, u); showHl(reach, hlBlue); updateRing(); refreshUi();
+}
+async function ghostMoveTo(x, y) {
+  const u = sel.unit, path = movePath(u, x, y);
+  busy = true; showHl([]); setGuide(null);
+  if (path && path.length > 1) await animMove(u, path);
+  u.x = x; u.y = y; snapUnit(u);
+  mode = 'choose'; busy = false; updateRing(); refreshUi();
+}
+function onTile(x, y) {
+  if (!B || B.over || B.turn !== 'P' || auto || busy) return;
+  const u = C.at(B, x, y);
+  if (mode === 'move' && sel) {
+    if (reach.some(([a, b]) => a === x && b === y)) return ghostMoveTo(x, y);
+    if (u && u.team === 'P' && !u.done) return pickUnit(u);
+    sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; return refreshUi();
+  }
+  if ((mode === 'atk' || mode === 'skill') && sel) {
+    if (u && tgts.includes(u)) return exec({ unit: sel.unit, to: null, kind: mode === 'atk' ? 'attack' : 'skill', target: u });
+    mode = 'choose'; setGuide(null); showHl([]); return refreshUi();
+  }
+  if (u && u.team === 'P' && !u.done) return pickUnit(u);
+  sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; refreshUi();
+}
+function onHover(x, y) {
+  if (!B || busy || B.turn !== 'P' || auto) return;
+  if (mode === 'move' && sel) {
+    if (reach.some(([a, b]) => a === x && b === y) && !(x === sel.unit.x && y === sel.unit.y)) moveGuide(sel.unit, x, y);
+    else setGuide(null);
+  } else if ((mode === 'atk' || mode === 'skill') && sel) {
+    const t = C.at(B, x, y);
+    if (t && tgts.includes(t)) {
+      const heal = mode === 'skill' && C.CLASSES[sel.unit.id].skill.kind === 'heal';
+      attackArc(sel.unit, x, y, heal ? 0x53e08a : mode === 'skill' ? 0xff9a3d : 0xffe08a);
+    } else setGuide(null);
+  }
+}
+function endCard() {
+  const r = C.finish(save, B); persist(); const win = B.over === 'win';
+  if (noui) return;
+  const d = document.createElement('div'); d.id = 'odend';
+  d.innerHTML = `<div class="card"><div style="font-size:26px;margin-bottom:8px">${win ? '승리!' : '패배...'}</div><div>${win ? r.gold + 'G 획득' + (r.first ? ' · 코스트 상한 +1' : '') : '위로금 ' + r.gold + 'G'}</div><button onclick="location.href='index.html'">로비로</button></div>`;
+  document.body.appendChild(d);
+}
+function loop() {
+  if (!B || busy) return; if (B.over) return endCard();
+  refreshUi();
+  if (B.turn === 'E' || auto) {
+    busy = true;
+    setTimeout(async () => {
+      if (!B || B.over) { busy = false; return loop(); }
+      const a = C.aiPick(B, B.turn);
+      busy = false;
+      if (!a) { C.endTurn(B); return loop(); }
+      await exec(a);
+    }, 480 / speed);
+  }
+}
+
+// ===== 입력: 드래그 회전 / 휠 확대 / 탭 선택 / 호버 가이드 =====
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let drag = null, moved = 0;
+const el_ = renderer.domElement;
+function tileAt(cx, cy) {
+  ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+  const hit = ray.intersectObjects(pickPlanes, false)[0];
+  return hit ? [hit.object.userData.x, hit.object.userData.y] : null;
+}
+el_.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; moved = 0; el_.setPointerCapture(e.pointerId); });
+el_.addEventListener('pointermove', (e) => {
+  if (drag) {
+    moved += Math.abs(e.clientX - drag[0]) + Math.abs(e.clientY - drag[1]);
+    if (moved > 8) { az -= (e.clientX - drag[0]) * 0.4; el = Math.max(15, Math.min(70, el + (e.clientY - drag[1]) * 0.25)); drag = [e.clientX, e.clientY]; }
+    return;
+  }
+  const t = tileAt(e.clientX, e.clientY); if (t) onHover(t[0], t[1]);
+});
+el_.addEventListener('pointerup', (e) => {
+  const wasDrag = moved > 8; drag = null;
+  if (wasDrag) return;
+  const t = tileAt(e.clientX, e.clientY);
+  if (t) onTile(t[0], t[1]);
+  else if (sel) { sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; refreshUi(); }
+});
 el_.addEventListener('wheel', (e) => { zoom = Math.max(0.6, Math.min(2.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
 addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
-renderer.setAnimationLoop(() => { uTime.value = performance.now() / 1000; placeCam(); renderer.render(scene, cam); });
+
+// ===== 메인 루프 =====
+let last = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+  uTime.value = now / 1000; tickAnims(dt); placeCam();
+  if (ring.visible) ring.rotation.z = now / 900;
+  renderer.render(scene, cam);
+});
+if (hp.has('guides')) {
+  setTimeout(() => {
+    const u = C.alive(B, 'P')[0];
+    pickUnit(u);
+    let best = null;
+    for (const [x, y] of reach) { const d = Math.abs(x - u.x) + Math.abs(y - u.y); if (!best || d > best.d) best = { d, x, y }; }
+    if (best) moveGuide(u, best.x, best.y);
+    attackArc(C.alive(B, 'E')[1] || C.alive(B, 'E')[0], u.x, u.y, 0xffe08a);
+  }, 2500);
+}
+if (hp.has('selftest')) {
+  (async () => {
+    try {
+      const u = C.alive(B, 'P')[0];
+      pickUnit(u);
+      const t = reach.find(([x, y]) => !(x === u.x && y === u.y));
+      if (t) await ghostMoveTo(t[0], t[1]);
+      await exec({ unit: u, to: null, kind: 'wait' });
+      auto = true; loop();
+      const t0 = Date.now();
+      while (!B.over && B.count < 60 && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 150));
+      const msg = 'SELFTEST over=' + B.over + ' turns=' + B.count + ' aliveP=' + C.alive(B, 'P').length + ' aliveE=' + C.alive(B, 'E').length;
+      document.title = msg;
+      const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#000;color:#0f0;font:24px monospace;padding:20px;z-index:99'; d.textContent = msg; document.body.appendChild(d);
+    } catch (e) { document.title = 'SELFTEST_FAIL ' + e.message; const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#000;color:#f00;font:24px monospace;padding:20px;z-index:99'; d.textContent = 'SELFTEST_FAIL ' + e.message; document.body.appendChild(d); }
+  })();
+}
+if (hp.has('demo') && !noui) { auto = true; const b = document.querySelector('#odauto'); if (b) { b.textContent = '위임 ON'; b.classList.add('on'); } }
+markDone(); refreshUi(); loop();

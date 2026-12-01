@@ -7,11 +7,12 @@
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
-    const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button></div>`).join('');
+    const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button><button data-st3="${i}">3D</button></div>`).join('');
     h(`<div class="card row"><span>💰 ${save.gold}G</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 1단계: 클래스 5개 · 스테이지 3개. 임시 그래픽.</p>`);
     $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
+    $.querySelectorAll('[data-st3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.st3; }));
   }
   function req(u) { return Object.keys(u).map((k) => `${C.CLASSES[k].name} Lv${u[k]}`).join(' + '); }
   function grow() {
