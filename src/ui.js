@@ -100,7 +100,7 @@
     if (window.Snd) Snd.music(i >= 29 ? 'boss' : 'battle'); msg = ''; B = C.newBattle(save, i, ch); B.theme = C.STAGES[i].theme; OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
     h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
-    canvas.onclick = onClick; canvas.onpointermove = onHover; canvas.onpointerleave = () => { if (window.__tip2) window.__tip2.style.display = 'none'; }; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
+    canvas.onclick = onClick; canvas.onpointermove = onHover; canvas.onpointerup = (e) => { if (e.pointerType === 'touch') { onHover({ clientX: Math.min(e.clientX, innerWidth - 190), clientY: Math.max(10, e.clientY - 90) }); clearTimeout(window.__tipT); window.__tipT = setTimeout(() => { if (window.__tip2) window.__tip2.style.display = 'none'; }, 2500); } }; canvas.onpointerleave = () => { if (window.__tip2) window.__tip2.style.display = 'none'; }; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
     document.getElementById('auto').onclick = (e) => { auto = !auto; e.target.textContent = '위임 ' + (auto ? 'ON' : 'OFF'); e.target.classList.toggle('on', auto); loop(); };
     document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '속도 x' + speed; };
     draw(); loop();

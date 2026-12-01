@@ -663,6 +663,7 @@ el_.addEventListener('pointerup', (e) => {
   const wasDrag = moved > 8; drag = null; if (ptrs.size > 0) return;
   if (wasDrag) return;
   const t = tileAt(e.clientX, e.clientY);
+  if (e.pointerType === 'touch' && t) { hoverTip(t, Math.min(e.clientX, innerWidth - 190), Math.max(10, e.clientY - 90)); clearTimeout(window.__tipT); window.__tipT = setTimeout(() => hoverTip(null, 0, 0), 2500); } // 터치: 탭하면 정보 잠깐 표시
   if (t) onTile(t[0], t[1]);
   else if (sel) { sel = null; mode = null; showHl([]); setGuide(null); ring.visible = false; refreshUi(); }
 });
