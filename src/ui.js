@@ -20,6 +20,7 @@
     C.STAGES.forEach((s, i) => {
       if (i % 8 === 0) stages += `${i ? '</div>' : ''}<div class="chap">${CHAP[i / 8]}</div><div class="sgrid">`;
       const done = save.cleared[i], nm = s.name.replace(/^\d+\.\s*/, ''), w = s.h[0].length, hh = s.h.length;
+      if (!(i === 0 || done || save.cleared[i - 1])) { stages += `<div class="stile lock" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">미개방 지역</div><div class="foes">${i}번 스테이지를 클리어하면 열립니다</div><div class="meta"><span>잠김</span><span class="sz">${w}×${hh}</span></div></div>`; return; }
       stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="foes">${foes(s)}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어' + ((save.best || {})[i] ? ' · 최단 ' + save.best[i] + '턴' : '') + ' · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}${(s.map.join("").indexOf("f") >= 0 ? " 숲" : "") + (s.map.join("").indexOf("~") >= 0 ? (s.map.join("").indexOf("f") >= 0 ? "·" : " ") + "물" : "")}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
     });
     stages += '</div>';
