@@ -4,8 +4,6 @@
 
 플레이: https://sigco3111.github.io/od-lore/
 
-> 개발 중입니다. 완성본이 아닙니다.
-
 ![메뉴](docs/menu.png)
 
 ## 규칙 (원작 방식 유지)
