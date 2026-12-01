@@ -318,7 +318,7 @@
     ['전직의 끝', '클래스 25종 전부 해금', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= 1).length, 25]],
     ['숙련자', '클래스 하나를 최대 레벨까지', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= MAXLV).length, 1]],
     ['마스터', '클래스 5종을 최대 레벨까지', (s) => [PLAYABLE.filter((i) => (s.levels[i] || 0) >= MAXLV).length, 5]],
-    ['몬스터 학자 I', '몬스터 10종 조우', (s) => [cnt(s.seen), 10]],
+    ['몬스터 학자 I', '몬스터 10종 조우', (s) => [Object.keys(s.seen || {}).filter((k) => MONSTERS[k]).length, 10]],
     ['몬스터 학자 II', '몬스터 35종 전부 조우', (s) => [Object.keys(s.seen || {}).filter((k) => MONSTERS[k]).length, 35]],
     ['사냥꾼', '적 100기 처치', (s) => [sumv(s.kills), 100]],
     ['학살자', '적 500기 처치', (s) => [sumv(s.kills), 500]],
