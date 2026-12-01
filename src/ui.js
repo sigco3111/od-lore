@@ -11,6 +11,7 @@
   const pt = (id) => `assets/sprites/${C.CLASSES[id].sprite}_p.png`;
   const res = () => `<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span>`;
   function menu() {
+    if (window.Snd) Snd.music('menu');
     let stages = '';
     C.STAGES.forEach((s, i) => {
       if (i % 8 === 0) stages += `${i ? '</div>' : ''}<div class="chap">${CHAP[i / 8]}</div><div class="sgrid">`;
@@ -50,7 +51,7 @@
 
   function start(i, ch) {
     if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); }
-    msg = ''; B = C.newBattle(save, i, ch); B.theme = C.STAGES[i].theme; OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
+    if (window.Snd) Snd.music(i >= 29 ? 'boss' : 'battle'); msg = ''; B = C.newBattle(save, i, ch); B.theme = C.STAGES[i].theme; OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
     h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
     canvas.onclick = onClick; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };

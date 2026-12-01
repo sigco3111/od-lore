@@ -12,3 +12,11 @@
 
 ## 지형 테마 텍스처
 - "50 free textures-2", "50 free textures-3" by rubberduck, CC0. https://opengameart.org/content/50-free-textures-2 , https://opengameart.org/content/50-free-textures-3
+
+## 음악/효과음 (모두 CC0)
+- 메뉴 BGM: "dream" by jkjkke, https://opengameart.org/content/mainmenu-music
+- 전투 BGM: "Fighting is not an option" by Cleyton Kauffman (looneybits 업로드), https://opengameart.org/content/rpg-battle-theme-ii
+- 보스 BGM: "Battle RPG Theme (Var)" by Cleyton Kauffman, https://opengameart.org/content/boss-battle-theme
+- 효과음: "80 CC0 RPG SFX" by rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx
+- 효과음: "RPG Audio" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio
+(mp3로 재인코딩해 사용. 카탈로그 메타데이터의 작가 표기와 원 게시 페이지 표기가 달라 원 게시 페이지 기준으로 적음.)

@@ -354,6 +354,7 @@ function tickAnims(dt) {
   }
 }
 async function animMove(u, path) {
+  if (window.Snd) { Snd.sfx('step', 0.8); }
   const o = unitObjs.get(u); if (!o || !path || path.length < 2) return;
   for (let i = 1; i < path.length; i++) {
     const [fx, fy] = path[i - 1], [tx2, ty2] = path[i];
@@ -362,6 +363,7 @@ async function animMove(u, path) {
   }
 }
 async function animProjectile(a, tx, ty, color, cls) {
+  if (window.Snd) { Snd.sfx(cls && C.CLASSES[cls] && C.CLASSES[cls].magic ? 'fire' : 'bow', 0.9); }
   const curve = arcCurve(a.x, a.y, tx, ty);
   const e = curve.v2.clone();
   const SEG = 48;
@@ -414,6 +416,7 @@ async function animProjectile(a, tx, ty, color, cls) {
   world.remove(core); world.remove(glow); coreGeo.dispose(); glowGeo.dispose(); coreMat.dispose(); glowMat.dispose();
 }
 async function animStrike(u, t) { // 근거리: 돌진 + 베기
+  if (window.Snd) { Snd.sfx(Math.random() < 0.5 ? 'hit' : 'hit2', 0.9); }
   const o = unitObjs.get(u); if (!o) return;
   const home = o.root.position.clone();
   const tv = new THREE.Vector3(wx(t.x), topY(t.x, t.y), wz(t.y));
@@ -435,6 +438,7 @@ async function animStrike(u, t) { // 근거리: 돌진 + 베기
   o.root.position.copy(home);
 }
 async function animHeal(t) { // 힐: 대상에 초록 광휘
+  if (window.Snd) { Snd.sfx('heal'); }
   const e = new THREE.Vector3(wx(t.x), topY(t.x, t.y) + 0.6, wz(t.y));
   const glow = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), new THREE.MeshBasicMaterial({ color: 0x6fe89a, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   glow.position.copy(e); world.add(glow);
@@ -451,6 +455,7 @@ function floatText(x, y, text, color) {
   tween(0.95 / Math.sqrt(speed), (k) => { sp.position.y = topY(x, y) + 1.35 + k * 0.55; sp.material.opacity = 1 - k * k; }).then(() => { world.remove(sp); tex.dispose(); });
 }
 async function animDeath(u) {
+  if (window.Snd) { Snd.sfx('die', 0.8); }
   const o = unitObjs.get(u); if (!o) return;
   const y0 = o.root.position.y;
   await tween(0.5 / speed, (k) => { o.root.position.y = y0 - k * 0.35; if (o.mat) o.mat.opacity = 1 - k; o.hpSp.material.opacity = 1 - k; });
@@ -582,6 +587,7 @@ function onHover(x, y) {
 }
 function endCard() {
   const r = C.finish(save, B); persist(); const win = B.over === 'win';
+  if (window.Snd) { Snd.music(null); Snd.sfx(win ? 'win' : 'lose'); if (win) setTimeout(() => Snd.sfx('coin'), 500); }
   if (noui) return;
   const d = document.createElement('div'); d.id = 'odend';
   d.innerHTML = `<div class="card"><div class="ttl ${win ? 'w' : 'l'}">${win ? '승 리' : '패 배'}</div><div>${win ? r.gold + 'G 획득' + (' · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '')) : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><button onclick="location.href='index.html'">로비로 돌아가기</button></div>`;
@@ -692,3 +698,4 @@ if (hp.has('demo') && !noui) { auto = true; const b = document.querySelector('#o
 markDone(); refreshUi(); loop();
 if (hp.has('pick') && !noui) pickUnit(C.alive(B, 'P')[+hp.get('pick') || 0]); // 캡처 검증용
 if (hp.has('endtest') && !noui) { B.over = hp.get('endtest') === 'lose' ? 'lose' : 'win'; endCard(); }
+if (window.Snd && !noui) Snd.music(stage >= 29 ? 'boss' : 'battle');
