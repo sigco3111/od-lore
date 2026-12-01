@@ -189,18 +189,38 @@ function showHl(tiles, mat) {
     m.position.set(wx(x), topY(x, y) + 0.03, wz(y)); m.renderOrder = 4; hlGroup.add(m);
   }
 }
-// 곡선 가이드라인 (이동 추적 / 공격 아크)
-let guide = null;
+// 곡선 가이드라인 (이동 추적 / 공격 아크): 굵은 스트라이프 튜브 + 흐르는 애니메이션
+let guideTex = null;
+function getGuideTex() {
+  if (guideTex) return guideTex;
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 8;
+  const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 38, 8);
+  guideTex = new THREE.CanvasTexture(cv); guideTex.wrapS = THREE.RepeatWrapping;
+  return guideTex;
+}
+let guide = null, guideInner = null, guideRing = null;
 function setGuide(points, color) {
-  if (guide) { world.remove(guide); guide.geometry.dispose(); guide = null; }
+  for (const m of [guide, guideInner, guideRing]) if (m) { world.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  guide = guideInner = guideRing = null;
   if (!points || points.length < 2) return;
   const curve = points.length === 3
     ? new THREE.QuadraticBezierCurve3(points[0], points[1], points[2])
     : new THREE.CatmullRomCurve3(points);
-  const pts = curve.getPoints(Math.max(16, points.length * 10));
-  const g = new THREE.BufferGeometry().setFromPoints(pts);
-  guide = new THREE.Line(g, new THREE.LineDashedMaterial({ color, dashSize: 0.09, gapSize: 0.06, transparent: true, opacity: 0.95, depthTest: false }));
-  guide.computeLineDistances(); guide.renderOrder = 8; world.add(guide);
+  const len = curve.getLength(), segs = Math.max(20, Math.round(len * 10));
+  // 바탕 튜브: 선명한 단색
+  guide = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.042, 6, false),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92, depthTest: false }));
+  guide.renderOrder = 7; world.add(guide);
+  // 스트라이프 튜브: 흐르는 하이라이트
+  const tex = getGuideTex().clone(); tex.needsUpdate = true; tex.repeat.set(Math.max(3, Math.round(len * 3.2)), 1);
+  guideInner = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.02, 6, false),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthTest: false }));
+  guideInner.renderOrder = 8; world.add(guideInner);
+  // 도착점 링
+  const end = points[points.length - 1];
+  guideRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.36, 26),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false }));
+  guideRing.rotation.x = -Math.PI / 2; guideRing.position.set(end.x, end.y + 0.02, end.z); guideRing.renderOrder = 8; world.add(guideRing);
 }
 function attackArc(a, tx, ty, color) {
   const s = new THREE.Vector3(wx(a.x), unitBaseY(a) + 0.95, wz(a.y));
@@ -230,7 +250,7 @@ function movePath(u, tx, ty) { // core 규칙 BFS + 경로 복원
 }
 function moveGuide(u, tx, ty) {
   const path = movePath(u, tx, ty); if (!path) return setGuide(null);
-  setGuide(path.map(([x, y]) => new THREE.Vector3(wx(x), topY(x, y) + 0.28, wz(y))), 0x9fd0ff);
+  setGuide(path.map(([x, y]) => new THREE.Vector3(wx(x), topY(x, y) + 0.28, wz(y))), 0x35b6ff);
 }
 
 // KayKit Forest 소품
@@ -298,10 +318,62 @@ async function animProjectile(a, tx, ty, color) {
   const e = new THREE.Vector3(wx(tx), topY(tx, ty) + 0.55, wz(ty));
   const d = s.distanceTo(e), mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
   const curve = new THREE.QuadraticBezierCurve3(s, mid, e);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color }));
-  world.add(ball);
-  await tween(Math.max(0.2, 0.42 / speed), (k) => curve.getPoint(k, ball.position));
-  world.remove(ball); ball.geometry.dispose();
+  const SEG = 48;
+  // 굵고 선명한 포물선 궤적: 코어 튜브 + 외곽 글로우 튜브 (additve)
+  const coreMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+  const coreGeo = new THREE.TubeGeometry(curve, SEG, 0.028, 6, false);
+  const glowGeo = new THREE.TubeGeometry(curve, SEG, 0.075, 6, false);
+  const core = new THREE.Mesh(coreGeo, coreMat), glow = new THREE.Mesh(glowGeo, glowMat);
+  core.renderOrder = 7; glow.renderOrder = 7;
+  const coreIdx = coreGeo.index.count, glowIdx = glowGeo.index.count;
+  coreGeo.setDrawRange(0, 0); glowGeo.setDrawRange(0, 0);
+  world.add(core); world.add(glow);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  ball.renderOrder = 8; world.add(ball);
+  await tween(Math.max(0.22, 0.45 / speed), (k) => {
+    curve.getPoint(k, ball.position);
+    coreGeo.setDrawRange(0, Math.floor(coreIdx * k)); glowGeo.setDrawRange(0, Math.floor(glowIdx * k));
+    const p = 1 + Math.sin(k * Math.PI * 6) * 0.15; ball.scale.setScalar(p);
+  });
+  world.remove(ball); ball.geometry.dispose(); ball.material.dispose();
+  // 명중 섬광
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flash.position.copy(e); world.add(flash);
+  await Promise.all([
+    tween(0.3 / speed, (k) => { flash.scale.setScalar(1 + k * 3.2); flash.material.opacity = 0.9 * (1 - k); }),
+    tween(0.55 / speed, (k) => { coreMat.opacity = 0.95 * (1 - k); glowMat.opacity = 0.32 * (1 - k); }),
+  ]);
+  world.remove(flash); flash.geometry.dispose(); flash.material.dispose();
+  world.remove(core); world.remove(glow); coreGeo.dispose(); glowGeo.dispose(); coreMat.dispose(); glowMat.dispose();
+}
+async function animStrike(u, t) { // 근거리: 돌진 + 베기
+  const o = unitObjs.get(u); if (!o) return;
+  const home = o.root.position.clone();
+  const tv = new THREE.Vector3(wx(t.x), topY(t.x, t.y), wz(t.y));
+  const lunge = home.clone().lerp(tv, 0.72); lunge.y = Math.max(home.y, tv.y) + 0.18;
+  await tween(Math.max(0.1, 0.16 / speed), (k) => o.root.position.lerpVectors(home, lunge, k));
+  const e = new THREE.Vector3(wx(t.x), topY(t.x, t.y) + 0.62, wz(t.y));
+  const slash = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  slash.position.copy(e); slash.renderOrder = 8; world.add(slash);
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flash.position.copy(e); world.add(flash);
+  await tween(0.24 / speed, (k) => {
+    slash.quaternion.copy(cam.quaternion); slash.rotateZ(-0.7);
+    slash.scale.set(1 + k * 0.5, 1 + k * 2.2, 1); slash.material.opacity = 0.95 * (1 - k);
+    flash.scale.setScalar(1 + k * 3); flash.material.opacity = 0.9 * (1 - k);
+  });
+  world.remove(slash); slash.geometry.dispose(); slash.material.dispose();
+  world.remove(flash); flash.geometry.dispose(); flash.material.dispose();
+  await tween(Math.max(0.1, 0.18 / speed), (k) => o.root.position.lerpVectors(lunge, home, k));
+  o.root.position.copy(home);
+}
+async function animHeal(t) { // 힐: 대상에 초록 광휘
+  const e = new THREE.Vector3(wx(t.x), topY(t.x, t.y) + 0.6, wz(t.y));
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), new THREE.MeshBasicMaterial({ color: 0x6fe89a, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.position.copy(e); world.add(glow);
+  await tween(0.5 / speed, (k) => { glow.scale.setScalar(1 + k * 1.6); glow.material.opacity = 0.7 * (1 - k); glow.position.y = e.y + k * 0.35; });
+  world.remove(glow); glow.geometry.dispose(); glow.material.dispose();
 }
 function floatText(x, y, text, color) {
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48;
@@ -377,7 +449,10 @@ async function exec(a) { // 행동 실행 + 연출
   else snapUnit(u);
   if (a.kind === 'attack' || a.kind === 'skill') {
     const c = C.CLASSES[u.id], heal = a.kind === 'skill' && c.skill.kind === 'heal';
-    await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, heal ? 0x53e08a : a.kind === 'skill' ? 0xff9a3d : 0xffe08a);
+    const melee = c.rmax === 1;
+    if (heal) await animHeal(a.target);
+    else if (melee) await animStrike(u, a.target);
+    else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, a.kind === 'skill' ? 0xff9a3d : 0xc07bff);
     for (const [x, hp0] of before) {
       const d = x.hp - hp0; if (!d) continue;
       floatText(x.x, x.y, d > 0 ? '+' + d : '' + d, d > 0 ? '#6fe89a' : '#ffd34d');
@@ -483,17 +558,41 @@ let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
   uTime.value = now / 1000; tickAnims(dt); placeCam();
+  if (guideInner) guideInner.material.map.offset.x = (guideInner.material.map.offset.x - dt * 1.6) % 1;
+  if (guideRing) { const p = 1 + Math.sin(now / 220) * 0.18; guideRing.scale.setScalar(p); }
   if (ring.visible) ring.rotation.z = now / 900;
   renderer.render(scene, cam);
 });
+if (hp.has('trail')) { // 궤적 캡처용: 아처->적 연속 발사
+  setTimeout(() => {
+    const u = C.alive(B, 'P').find((x) => x.id === 'archer') || C.alive(B, 'P')[0];
+    const t = C.alive(B, 'E')[0];
+    const fire = () => { animProjectile(u, t.x, t.y, 0xc07bff); };
+    fire(); setInterval(fire, 1500);
+    if (hp.has('trailfreeze')) { // 전체 궤적 정지 표시
+      setInterval(() => {}, 1e9);
+      setTimeout(() => {
+        const s = new THREE.Vector3(wx(u.x), topY(u.x, u.y) + 0.95, wz(u.y));
+        const e = new THREE.Vector3(wx(t.x), topY(t.x, t.y) + 0.55, wz(t.y));
+        const d = s.distanceTo(e), mid = s.clone().lerp(e, 0.5); mid.y += 0.45 + d * 0.22;
+        const curve = new THREE.QuadraticBezierCurve3(s, mid, e);
+        const cm = new THREE.MeshBasicMaterial({ color: 0xc07bff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+        const gm = new THREE.MeshBasicMaterial({ color: 0xc07bff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+        const c1 = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.028, 6, false), cm); c1.renderOrder = 7;
+        const g1 = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.075, 6, false), gm); g1.renderOrder = 7;
+        world.add(c1); world.add(g1);
+      }, 2600);
+    }
+  }, 2500);
+}
 if (hp.has('guides')) {
   setTimeout(() => {
     const u = C.alive(B, 'P')[0];
     pickUnit(u);
     let best = null;
     for (const [x, y] of reach) { const d = Math.abs(x - u.x) + Math.abs(y - u.y); if (!best || d > best.d) best = { d, x, y }; }
-    if (best) moveGuide(u, best.x, best.y);
-    attackArc(C.alive(B, 'E')[1] || C.alive(B, 'E')[0], u.x, u.y, 0xffe08a);
+    if (!hp.has('guidesmove')) attackArc(C.alive(B, 'E')[1] || C.alive(B, 'E')[0], u.x, u.y, 0xffe08a);
+    if (best && !hp.has('guidesatk')) moveGuide(u, best.x, best.y);
   }, 2500);
 }
 if (hp.has('selftest')) {
