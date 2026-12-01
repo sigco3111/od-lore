@@ -3,7 +3,7 @@
   let save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
   const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
   let B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
-  const TW = 84, TH = 42, HZ = 20, OX = 8 * 42 + 10, OY = 96, CW = 8 * 84 + 20, CH = 96 + 8 * 42 + 60, PLAIN = location.hash.indexOf('plain') >= 0;
+  const TW = 72, TH = 41, HZ = 21, SIDE = 42, SPH = 83, OX = 8 * 36 + 10, OY = 76, CW = 8 * 72 + 20, CH = 76 + 14 * 20.5 + 83 + 12, PLAIN = location.hash.indexOf('plain') >= 0;
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
@@ -82,9 +82,10 @@
   }
   const sp = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - B.hm[y][x] * HZ - (B.map[y][x] === '~' ? -8 : 0)];
   const order = () => { const l = []; for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) l.push([x, y]); return l.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])); };
+  const IMG = {}; ['55', '53', '24'].forEach((k) => { const i = new Image(); i.onload = () => { IMG[k] = i; if (B) draw(); }; i.src = 'assets/tiles/voxelTile_' + k + '.png'; });
   function poly(g, pts, fill, stroke) { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); } }
   function inPoly(px, py, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
-  function hexOf(x, y) { const [sx, sy] = sp(x, y), d = B.hm[y][x] * HZ + 8; return [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx + TW / 2, sy + TH / 2 + d], [sx, sy + TH + d], [sx - TW / 2, sy + TH / 2 + d], [sx - TW / 2, sy + TH / 2]]; }
+  function hexOf(x, y) { const [sx, sy] = sp(x, y), d = B.hm[y][x] * HZ + SIDE; return [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx + TW / 2, sy + TH / 2 + d], [sx, sy + TH + d], [sx - TW / 2, sy + TH / 2 + d], [sx - TW / 2, sy + TH / 2]]; }
   function pick(px, py) {
     const o = order().reverse();
     for (const [x, y] of o) { const u = C.at(B, x, y); if (u) { const [sx, sy] = sp(x, y); if (Math.hypot(px - sx, py - (sy + TH / 2 - 22)) < 26) return [x, y]; } }
@@ -101,8 +102,15 @@
       const base = water ? [210, 55, 38] : t === 'f' ? [120, 40, 28] : [95, 38, 30];
       const L = (k) => `hsl(${base[0]},${base[1]}%,${base[2] + k}%)`;
       const top = water ? L(0) : L(hh * 6), left = water ? L(-8) : `hsl(${28},30%,${34 + hh * 3}%)`, right = water ? L(-12) : `hsl(${28},30%,${24 + hh * 2}%)`;
-      if (!water || true) { poly(g, [[sx - TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + d], [sx - TW / 2, sy + TH / 2 + d]], left, 'rgba(0,0,0,.35)'); poly(g, [[sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + d], [sx + TW / 2, sy + TH / 2 + d]], right, 'rgba(0,0,0,.35)'); }
-      poly(g, [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]], top, 'rgba(0,0,0,.35)');
+      const useImg = IMG['55'] && IMG['53'] && IMG['24'];
+      if (useImg) {
+        if (water) g.drawImage(IMG['24'], sx - TW / 2, sy, TW, SPH);
+        else { for (let k = 0; k < hh; k++) g.drawImage(IMG['53'], sx - TW / 2, sy + (hh - k) * HZ, TW, SPH); g.drawImage(IMG['55'], sx - TW / 2, sy, TW, SPH); }
+      } else {
+        poly(g, [[sx - TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + d], [sx - TW / 2, sy + TH / 2 + d]], left, 'rgba(0,0,0,.35)'); poly(g, [[sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + d], [sx + TW / 2, sy + TH / 2 + d]], right, 'rgba(0,0,0,.35)');
+        poly(g, [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]], top, 'rgba(0,0,0,.35)');
+      }
+      if (useImg) { const dm = [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]]; if (!water && hh) poly(g, dm, 'rgba(255,255,255,' + hh * 0.07 + ')'); poly(g, dm, null, 'rgba(0,0,0,.28)'); }
       if (hl[x + ',' + y]) poly(g, [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]], hl[x + ',' + y]);
       if (t === 'f') { g.fillStyle = '#1f4d25'; poly(g, [[sx, sy - 8], [sx + 16, sy + 26], [sx - 16, sy + 26]], '#1f5a2a'); poly(g, [[sx, sy - 22], [sx + 12, sy + 8], [sx - 12, sy + 8]], '#2a7a38'); }
       const u = C.at(B, x, y);
