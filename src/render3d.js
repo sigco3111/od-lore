@@ -437,6 +437,12 @@ async function animStrike(u, t) { // 근거리: 돌진 + 베기
   await tween(Math.max(0.1, 0.18 / speed), (k) => o.root.position.lerpVectors(lunge, home, k));
   o.root.position.copy(home);
 }
+async function animBlast(t, r, color) { // 범위 스킬: 대상 칸에서 퍼지는 충격 고리
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(wx(t.x), topY(t.x, t.y) + 0.12, wz(t.y)); world.add(m);
+  await tween(0.45 / speed, (k) => { m.scale.setScalar(1 + k * (r + 0.6) * 2.6); m.material.opacity = 0.85 * (1 - k); });
+  world.remove(m); m.geometry.dispose(); m.material.dispose();
+}
 async function animHeal(t) { // 힐: 대상에 초록 광휘
   if (window.Snd) { Snd.sfx('heal'); }
   const e = new THREE.Vector3(wx(t.x), topY(t.x, t.y) + 0.6, wz(t.y));
@@ -445,13 +451,13 @@ async function animHeal(t) { // 힐: 대상에 초록 광휘
   await tween(0.5 / speed, (k) => { glow.scale.setScalar(1 + k * 1.6); glow.material.opacity = 0.7 * (1 - k); glow.position.y = e.y + k * 0.35; });
   world.remove(glow); glow.geometry.dispose(); glow.material.dispose();
 }
-function floatText(x, y, text, color) {
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48;
-  const g = cv.getContext('2d'); g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
-  g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, 64, 34); g.fillStyle = color; g.fillText(text, 64, 34);
+function floatText(x, y, text, color, wide) {
+  const W = wide ? 256 : 128, cv = document.createElement('canvas'); cv.width = W; cv.height = 48;
+  const g = cv.getContext('2d'); g.font = (wide ? 'bold 26px' : 'bold 30px') + ' sans-serif'; g.textAlign = 'center';
+  g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, W / 2, 34); g.fillStyle = color; g.fillText(text, W / 2, 34);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sp.scale.set(0.7, 0.26, 1); sp.renderOrder = 10; sp.position.set(wx(x), topY(x, y) + 1.35, wz(y)); world.add(sp);
+  sp.scale.set(wide ? 1.4 : 0.7, 0.26, 1); sp.renderOrder = 10; sp.position.set(wx(x), topY(x, y) + 1.35, wz(y)); world.add(sp);
   tween(0.95 / Math.sqrt(speed), (k) => { sp.position.y = topY(x, y) + 1.35 + k * 0.55; sp.material.opacity = 1 - k * k; }).then(() => { world.remove(sp); tex.dispose(); });
 }
 async function animDeath(u) {
@@ -533,6 +539,9 @@ async function exec(a) { // 행동 실행 + 연출
   if (a.kind === 'attack' || a.kind === 'skill') {
     const c = C.CLASSES[u.id], heal = a.kind === 'skill' && C.isHeal(C.getSkill(u, a.skill === undefined ? true : a.skill));
     const melee = c.rmax === 1 || (c.grp === 'M' && !(a.kind === 'skill' && C.getSkill(u, a.skill === undefined ? true : a.skill).rmaxBonus));
+    const SK = a.kind === 'skill' ? C.getSkill(u, a.skill === undefined ? true : a.skill) : null;
+    if (SK && SK.name) floatText(u.x, u.y, SK.name, '#ffe9a0', true);
+    if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : 0xff7a3d);
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
     else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, a.kind === 'skill' ? 0xff9a3d : 0xc07bff, u.id);
