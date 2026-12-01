@@ -31,9 +31,9 @@ const TH = {
   autumn: { top: 'autumn_top', side: 'autumn_side', tint: [1.05, 0.95, 0.85], sky: [0xd98a4e, 0xf3dcc0], ground: 0x4a3a28, water: [0x3a6f8f, 0], trees: ['tree_leaf1', 'tree_leaf2'], tufts: 1 },
   swamp: { top: 'swamp_top', side: 'swamp_side', tint: [0.85, 0.95, 0.8], sky: [0x6f8f6a, 0xcfdcc0], ground: 0x2c3a26, water: [0x3f6b3a, 0], trees: ['tree_leaf1', 'tree_leaf2'], tufts: 1 },
   dungeon: { top: 'dungeon_top', side: 'dungeon_side', tint: [0.95, 0.98, 1.1], sky: [0x2b2f45, 0x6b7088], ground: 0x1d1f2b, water: [0x1d4a66, 0], trees: ['rock2'], tufts: 0 },
-  snow: { top: 'snow_top', side: 'snow_side', tint: [1.05, 1.08, 1.15], sky: [0x8fb4d8, 0xeaf2f8], ground: 0xcfd9e2, water: [0x8fd0e8, 0], trees: ['tree_pine'], tufts: 0 },
+  snow: { top: 'snow_top', side: 'snow_side', tint: [1.3, 1.34, 1.42], sky: [0x8fb4d8, 0xeaf2f8], ground: 0xcfd9e2, water: [0x8fd0e8, 0], trees: ['tree_pine'], tufts: 0 },
   desert: { top: 'desert_top', side: 'desert_side', tint: [1.1, 1.0, 0.85], sky: [0x8ec0e8, 0xf6e6c8], ground: 0xb89a6a, water: [0x3aa6b0, 0], trees: ['rock2'], tufts: 0 },
-  lava: { top: 'lava_top', side: 'lava_side', tint: [1.2, 0.9, 0.85], sky: [0x3a1612, 0xb85a2a], ground: 0x1a0d0a, water: [0xff5a14, 0xff3a00], trees: ['rock2'], tufts: 0 },
+  lava: { top: 'lava_top', side: 'lava_side', tint: [1.2, 0.9, 0.85], sky: [0x5a2a22, 0xd9885a], ground: 0x1a0d0a, water: [0xff4a0a, 0xc02000], trees: ['rock2'], tufts: 0 },
 }[THEME];
 const SKY_TOP = new THREE.Color(TH.sky[0]), SKY_BOT = new THREE.Color(TH.sky[1]);
 scene.fog = new THREE.Fog(SKY_BOT.getHex(), 24, 60);
@@ -139,7 +139,7 @@ for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
 }
 
 const uTime = { value: 0 };
-const waterMat = new THREE.MeshStandardMaterial({ color: TH.water[0], emissive: TH.water[1], emissiveIntensity: TH.water[1] ? 0.9 : 0, transparent: true, opacity: TH.water[1] ? 0.95 : 0.78, roughness: 0.18, metalness: 0 });
+const waterMat = new THREE.MeshStandardMaterial({ color: TH.water[0], emissive: TH.water[1], emissiveIntensity: TH.water[1] ? 0.6 : 0, transparent: true, opacity: TH.water[1] ? 0.95 : 0.78, roughness: 0.18, metalness: 0 });
 waterMat.onBeforeCompile = (sh) => {
   sh.uniforms.uTime = uTime;
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
