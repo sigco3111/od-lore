@@ -8,6 +8,6 @@ for(let round=0;round<300;round++){
   const r=C.finish(s,b);
   let guard=0;while(guard++<50){const c=C.PLAYABLE.filter(i=>C.isUnlocked(s,i)).sort((a,b)=>((s.levels[a]||0)-(s.levels[b]||0)));let ok=false;for(const i of c){if(C.levelUp(s,i)){ok=true;break;}}if(!ok)break;}
   log.push(`r${round} st${st+1} ${b.over} t${b.count} gold${s.gold} cap${s.costCap}`);
-  if(round%10==0||b.over==='win') console.log(log[log.length-1]);
+  if(round%10==0||b.over==="win"||b.count>100) console.log(log[log.length-1]);
 }
 console.log('cleared stages:',Object.keys(s.cleared).length,'/'+C.STAGES.length+' levels',JSON.stringify(s.levels));

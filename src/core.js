@@ -266,7 +266,7 @@
             else if (S && S.kind === 'aoeheal') sc = b.units.filter((v) => v.hp > 0 && v.team === team && dist(t, v.x, v.y) <= (S.r || 1)).reduce((s, v) => s + (v.maxhp - v.hp), 0) * 0.9 - 10;
             else {
               const m = S ? S.mult : 1; const d = Math.min(t.hp, calcDmg(b, u, t, m));
-              sc = d + (d >= t.hp ? 40 : 0) - (S ? S.od * 2 : 0);
+              sc = d + (d >= t.hp ? 150 : 0) - (S ? S.od * 2 : 0);
               if (S && S.kind === 'aoe') sc += 10 + 8 * b.units.filter((v) => v.hp > 0 && v.team !== team && v !== t && dist(t, v.x, v.y) <= (S.r || 1)).length;
               if (S && S.kind === 'drain') sc += 6;
             }
