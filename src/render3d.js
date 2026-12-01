@@ -128,12 +128,25 @@ for (const [x, y] of water) {
   w.rotation.x = -Math.PI / 2; w.position.set(wx(x), 0.36, wz(y)); w.receiveShadow = true; world.add(w);
 }
 
-// 유닛(임시 토큰, 캡슐)
+// 유닛: 생성 스프라이트 빌보드 (없는 클래스는 캡슐 토큰)
+const spriteTex = {};
+for (const k of ['soldier_p', 'soldier_e', 'archer_p', 'archer_e']) {
+  const t = tl.load(`assets/sprites/${k}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; spriteTex[k] = t;
+}
 for (const u of B.units) {
-  if (u.hp <= 0) continue; const g = new THREE.Group(), col = u.team === 'P' ? 0x2d6fd6 : 0xc0392b;
+  if (u.hp <= 0) continue;
+  const key = `${u.id}_${u.team.toLowerCase()}`;
+  if (spriteTex[key]) {
+    const sm = new THREE.SpriteMaterial({ map: spriteTex[key], transparent: true, alphaTest: 0.08 });
+    const sp = new THREE.Sprite(sm);
+    const h = 1.12; sp.scale.set(h * 2 / 3, h, 1);
+    sp.position.set(wx(u.x), topY(u.x, u.y) + h / 2 - 0.03, wz(u.y));
+    world.add(sp); continue;
+  }
+  const g = new THREE.Group(), col = u.team === 'P' ? 0x2d6fd6 : 0xc0392b;
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.26, 4, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 })); body.position.y = 0.33;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1d6b0, roughness: 0.7 })); head.position.y = 0.68;
-  const cls = { soldier: 0x9aa4b2, archer: 0x3f8f4f, rogue: 0x555566, healer: 0xf2f2f2, mage: 0x8a4fd0 }[u.id];
+  const cls = { rogue: 0x555566, healer: 0xf2f2f2, mage: 0x8a4fd0 }[u.id] || 0x9aa4b2;
   const hat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.22, 12), new THREE.MeshStandardMaterial({ color: cls, roughness: 0.6 })); hat.position.y = 0.9;
   [body, head, hat].forEach((m) => { m.castShadow = true; g.add(m); }); g.position.set(wx(u.x), topY(u.x, u.y), wz(u.y)); world.add(g);
 }
