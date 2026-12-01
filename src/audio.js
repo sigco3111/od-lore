@@ -64,7 +64,7 @@
     pn.querySelector('#odvm').onclick = () => { toggle(); mb(); };
     pn.querySelector('#odvx').onclick = () => { pn.remove(); pn = null; };
     pn.querySelectorAll('input').forEach((r) => {
-      r.oninput = () => { const k = r.dataset.k; st[k] = r.value / 100; pn.querySelector(`[data-v="${k}"]`).textContent = r.value + '%'; if (!st.on && r.value > 0) { st.on = true; mb(); btn(); if (bgm && bgm.paused) bgm.play().catch(() => {}); } applyVol(); save(); };
+      r.oninput = () => { unlock(); const k = r.dataset.k; st[k] = r.value / 100; pn.querySelector(`[data-v="${k}"]`).textContent = r.value + '%'; if (!st.on && r.value > 0) { st.on = true; mb(); btn(); if (bgm && bgm.paused) bgm.play().catch(() => {}); } applyVol(); save(); };
       r.onchange = () => { if (r.dataset.k === 'sfx') sfx('click'); };
     });
   }
@@ -72,6 +72,7 @@
   function unlock() { if (ctx() && ac.state === 'suspended') ac.resume().catch(() => {}); if (unlocked) return; unlocked = true; ['click', 'step', 'hit', 'hit2', 'bow', 'fire', 'heal', 'die', 'win', 'lose', 'coin'].forEach(load); music(want); }
   addEventListener('pointerdown', unlock, { once: false, capture: true });
   addEventListener('keydown', unlock, { capture: true });
+  addEventListener('touchend', unlock, { capture: true }); addEventListener('click', unlock, { capture: true }); // iOS는 touchend/click 제스처에서만 오디오 허용
   addEventListener('keydown', (e) => { if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) toggle(); });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button') && e.target.id !== 'odsnd' && e.target.id !== 'odmute') sfx('click', 0.7); }, true);
   if (document.body) mount(); else addEventListener('DOMContentLoaded', mount);
