@@ -504,20 +504,20 @@ function isUlt(u, S) { const ks = C.CLASSES[u.id].skills || []; if (!S || !ks.le
 function cutIn(u, S, enemy) {
   const col = '#' + (skillCol(u.id, true)).toString(16).padStart(6, '0'), c = C.CLASSES[u.id], sp = c.sprite + (enemy ? '_e' : '_p'), d = 1000 / speed;
   const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;left:0;right:0;top:30%;height:34%;z-index:30;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:' + (enemy ? 'flex-start' : 'flex-end');
+  el.style.cssText = 'position:fixed;left:0;right:0;top:34%;height:30%;z-index:30;pointer-events:none;clip-path:inset(-100vh 0 0 0);display:flex;align-items:center;justify-content:' + (enemy ? 'flex-start' : 'flex-end');
   const bg = document.createElement('div');
   bg.style.cssText = `position:absolute;inset:0;background:linear-gradient(100deg,#05060acc 0%,${col}55 45%,#05060add 100%);border-top:3px solid ${col};border-bottom:3px solid ${col};box-shadow:0 0 40px ${col}88`;
   const ln = document.createElement('div');
   ln.style.cssText = `position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 38px,#ffffff14 38px 41px)`;
   const im = document.createElement('img'); im.src = `assets/sprites/${sp}.png`;
-  im.style.cssText = `position:absolute;${enemy ? 'right' : 'left'}:4%;bottom:-6%;height:150%;image-rendering:auto;filter:drop-shadow(0 0 18px ${col});${enemy ? '' : ''}`;
+  im.style.cssText = `position:absolute;${enemy ? 'right' : 'left'}:3%;bottom:0;height:150%;width:42%;object-fit:contain;object-position:${enemy ? 'right' : 'left'} bottom;filter:drop-shadow(0 0 18px ${col});${enemy ? '' : ''}`;
   const tx = document.createElement('div');
-  tx.style.cssText = `position:relative;margin:0 6%;text-align:${enemy ? 'left' : 'right'};color:#fff;font:700 clamp(30px,7vw,84px)/1.05 'Gowun Batang','Noto Sans KR',serif;text-shadow:0 0 22px ${col},0 3px 0 #000;letter-spacing:.04em`;
+  tx.style.cssText = `position:relative;margin:0 5%;max-width:52%;text-align:${enemy ? 'left' : 'right'};color:#fff;font:700 clamp(30px,7vw,84px)/1.05 'Gowun Batang','Noto Sans KR',serif;text-shadow:0 0 22px ${col},0 3px 0 #000;letter-spacing:.04em`;
   tx.innerHTML = `<div style="font:500 clamp(12px,2vw,22px) 'Noto Sans KR',sans-serif;color:${col};letter-spacing:.3em;text-shadow:0 1px 2px #000">${c.name} · 필살기</div>${S.name}`;
   el.append(bg, ln, im, tx); document.body.appendChild(el);
   const sl = enemy ? '-100%' : '100%';
   el.animate([{ transform: `translateX(${sl})`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1, offset: 0.18 }, { transform: 'translateX(0)', opacity: 1, offset: 0.8 }, { transform: `translateX(${enemy ? '40%' : '-40%'})`, opacity: 0 }], { duration: d, easing: 'ease-out' });
-  im.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: d, easing: 'ease-out' });
+  im.animate([{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: d, easing: 'ease-out' });
   if (window.Snd) { try { Snd.sfx('fire', 0.8); } catch (e) { /* 효과음 실패 무시 */ } }
   return new Promise((r) => setTimeout(() => { el.remove(); r(); }, d));
 }
