@@ -12,6 +12,7 @@ const LV = 0.5;
 const KEY = 'od-lore-save-v1';
 const save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
 const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
+if (hp.get('squad')) { save.squad = hp.get('squad').split(','); const lv = +(hp.get('slv') || 8); save.squad.forEach((id) => (save.levels[id] = lv)); save.costCap = 99; } // dev 캡처용
 const B = C.newBattle(save, stage);
 const HASH = (x, y, s = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (s * 83492791); h = (h ^ (h >>> 13)) * 0x5bd1e995; return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 
