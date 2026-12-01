@@ -110,8 +110,14 @@
     if (B.turn === 'E' || auto) { busy = true; setTimeout(() => { if (!B) return; C.aiStep(B); busy = false; sel = null; mode = null; draw(); loop(); }, 500 / speed); }
   }
   function end() {
+    const a0 = C.achDone(save), kd = B.units.filter((u) => u.team === 'E' && u.hp <= 0).length, al = B.units.filter((u) => u.team === 'P' && u.hp > 0).length, tot = B.units.filter((u) => u.team === 'P').length, turns = B.count;
     const r = C.finish(save, B), win = B.over === 'win'; persist();
-    msg = win ? `승리! ${r.gold}G 획득${' · RP +' + r.rp}${r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : ''}` : `패배... 위로금 ${r.gold}G · RP +${r.rp}. 클래스를 육성하고 다시 도전하세요.`; B = null; auto = false; draw0(); setTimeout(menu, 600);
+    const newA = C.ACH.filter((a) => C.achDone(save).includes(a.id) && !a0.includes(a.id)).map((a) => a.name);
+    B = null; auto = false; if (window.__tip2) window.__tip2.style.display = 'none';
+    const d = document.createElement('div');
+    d.style.cssText = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#000a,#000d);z-index:9";
+    d.innerHTML = `<div style="background:linear-gradient(#251d17,#17120f);color:#e9dfc8;padding:30px 48px;border:1px solid #c9a24a;border-radius:4px;text-align:center;font:500 15px 'Noto Sans KR',system-ui;box-shadow:0 10px 40px #000,inset 0 0 0 4px #120f0d,inset 0 0 0 5px #8f6f2c"><div style="font:700 38px 'Gowun Batang',serif;letter-spacing:.25em;margin-bottom:10px;color:${win ? '#f1d98f' : '#c0675d'}">${win ? '승 리' : '패 배'}</div><div>${win ? r.gold + 'G 획득 · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '') : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><div style="font-size:13px;color:#b9ab8a;margin-top:6px">${turns}턴 · 처치 ${kd} · 생존 ${al}/${tot}</div>${newA.length ? `<div style="margin-top:8px;color:#f1d98f">◆ 업적 달성: ${newA.join(', ')}</div>` : ''}${win ? '' : '<div style="font-size:13px;color:#b9ab8a;margin-top:6px">클래스를 육성하고 다시 도전하세요.</div>'}<button id="endok" style="margin-top:18px;background:linear-gradient(#b3862f,#7d5a17);color:#1a1209;border:1px solid #e0bd68;border-radius:3px;padding:9px 26px;font:800 14px 'Noto Sans KR';cursor:pointer">로비로 돌아가기</button></div>`;
+    document.body.appendChild(d); d.querySelector('#endok').onclick = () => { d.remove(); menu(); };
   }
   function draw0() { if (ctx) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msg.split('!')[0].split('.')[0], canvas.width / 2, canvas.height / 2); } }
 
