@@ -305,17 +305,19 @@ function moveGuide(u, tx, ty) {
 // KayKit Forest 소품
 const NAMES = ['tree_pine', 'tree_leaf1', 'tree_leaf2', 'grass1', 'grass2', 'grass3', 'bush1', 'bush2', 'pebble', 'rock1', 'rock2'];
 const protos = {};
+const decor = new THREE.Group(); world.add(decor); let nDone = 0, scattered = false;
 const glt = new GLTFLoader();
 NAMES.forEach((n) => glt.load(`assets/models/nature/${n}.gltf`, (gl) => {
   const o = gl.scene; o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) m.material.roughness = 0.9; } });
   const box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  const w = new THREE.Group(); o.position.set(-ctr.x, -box.min.y, -ctr.z); w.add(o); w.userData.h = sz.y; protos[n] = w;
-}, undefined, (e) => console.error('gltf', n, e)));
+  const w = new THREE.Group(); o.position.set(-ctr.x, -box.min.y, -ctr.z); w.add(o); w.userData.h = sz.y; protos[n] = w; modelDone();
+}, undefined, (e) => { console.error('gltf', n, e); modelDone(); }));
+function modelDone() { if (++nDone === NAMES.length && !scattered) { scattered = true; scatter(); } }
 function scatter() {
   const put = (name, x, y, dx, dz, targetH, rot) => {
     const p = protos[name]; if (!p) return;
     const t = p.clone(true), s = targetH / p.userData.h; t.scale.setScalar(s);
-    t.position.set(wx(x) + dx, topY(x, y), wz(y) + dz); t.rotation.y = rot; world.add(t);
+    t.position.set(wx(x) + dx, topY(x, y), wz(y) + dz); t.rotation.y = rot; decor.add(t);
   };
   forest.forEach(([x, y]) => {
     const kinds = TH.trees;
@@ -341,7 +343,7 @@ if (!noenv) {
     hdr.dispose(); pm.dispose();
   }, undefined, (e) => console.error('hdr', e));
 }
-THREE.DefaultLoadingManager.onLoad = () => { scatter(); window.__ready = true; };
+THREE.DefaultLoadingManager.onLoad = () => { if (!scattered && nDone === NAMES.length) { scattered = true; scatter(); } window.__ready = true; };
 THREE.DefaultLoadingManager.onError = (u) => console.error('load', u);
 
 // ===== 애니메이션 =====
