@@ -586,11 +586,13 @@ function onHover(x, y) {
   }
 }
 function endCard() {
-  const r = C.finish(save, B); persist(); const win = B.over === 'win';
+  const a0 = C.achDone(save), r = C.finish(save, B); persist(); const win = B.over === 'win';
+  const newA = C.ACH.filter((a) => C.achDone(save).includes(a.id) && !a0.includes(a.id)).map((a) => a.name);
+  const killed = B.units.filter((u) => u.team === 'E' && u.hp <= 0).length, alive = B.units.filter((u) => u.team === 'P' && u.hp > 0).length;
   if (window.Snd) { Snd.music(null); Snd.sfx(win ? 'win' : 'lose'); if (win) setTimeout(() => Snd.sfx('coin'), 500); }
   if (noui) return;
   const d = document.createElement('div'); d.id = 'odend';
-  d.innerHTML = `<div class="card"><div class="ttl ${win ? 'w' : 'l'}">${win ? '승 리' : '패 배'}</div><div>${win ? r.gold + 'G 획득' + (' · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '')) : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><button onclick="location.href='index.html'">로비로 돌아가기</button></div>`;
+  d.innerHTML = `<div class="card"><div class="ttl ${win ? 'w' : 'l'}">${win ? '승 리' : '패 배'}</div><div>${win ? r.gold + 'G 획득' + (' · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '')) : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><div style="font-size:13px;color:#b9ab8a;margin-top:6px">${B.count}턴 · 처치 ${killed} · 생존 ${alive}/${B.units.filter((u) => u.team === 'P').length}</div>${newA.length ? `<div style="margin-top:8px;color:#f1d98f">◆ 업적 달성: ${newA.join(', ')}</div>` : ''}<button onclick="location.href='index.html'">로비로 돌아가기</button></div>`;
   document.body.appendChild(d);
 }
 function loop() {
