@@ -25,7 +25,8 @@
 - 위임(자동 전투) 토글과 속도 조절
 
 ![도감](docs/codex.png)
-![전투](docs/battle.png)
+![3D 전투와 스킬 이펙트](docs/battle.png)
+![필살기 컷인](docs/cutin.png)
 
 ## 개발 / 검증
 - `node test.js`: 기본 규칙 테스트
