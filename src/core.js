@@ -353,7 +353,7 @@
     migrate(save); track(save, b);
     if (b.colo !== undefined && b.over === 'win') {
       const co = COLO.find((c) => c.bonus === b.colo && c.stage === b.stage); save.colo = save.colo || {};
-      const first = !!co && !save.colo[co.round]; if (co) save.colo[co.round] = true;
+      const first = !!co && !save.colo[co.round]; if (co) { save.colo[co.round] = true; save.coloBest = save.coloBest || {}; save.coloBest[co.round] = Math.min(save.coloBest[co.round] || 999, b.count); }
       const st = STAGES[b.stage], gold = Math.round(st.gold * (first ? 2 : 0.6)), rp = Math.round(stageRp(b.stage) * (first ? 1 : 0.3));
       save.gold += gold; const up = addRp(save, rp); return { gold, rp, rankUp: up, first };
     }
