@@ -453,13 +453,13 @@ async function animHeal(t) { // 힐: 대상에 초록 광휘
   world.remove(glow); glow.geometry.dispose(); glow.material.dispose();
 }
 function floatText(x, y, text, color, wide) {
-  const W = wide ? 256 : 128, cv = document.createElement('canvas'); cv.width = W; cv.height = 48;
-  const g = cv.getContext('2d'); g.font = (wide ? 'bold 26px' : 'bold 30px') + ' sans-serif'; g.textAlign = 'center';
-  g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, W / 2, 34); g.fillStyle = color; g.fillText(text, W / 2, 34);
+  const W = wide ? 512 : 128, cv = document.createElement('canvas'); cv.width = W; cv.height = wide ? 96 : 48;
+  const g = cv.getContext('2d'); g.font = (wide ? 'bold 54px' : 'bold 30px') + ' sans-serif'; g.textAlign = 'center'; const ty = wide ? 66 : 34;
+  g.lineWidth = wide ? 9 : 5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(text, W / 2, ty); g.fillStyle = color; g.fillText(text, W / 2, ty);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sp.scale.set(wide ? 1.4 : 0.7, 0.26, 1); sp.renderOrder = 10; sp.position.set(wx(x), topY(x, y) + 1.35, wz(y)); world.add(sp);
-  tween(0.95 / Math.sqrt(speed), (k) => { sp.position.y = topY(x, y) + 1.35 + k * 0.55; sp.material.opacity = 1 - k * k; }).then(() => { world.remove(sp); tex.dispose(); });
+  sp.scale.set(wide ? 2.4 : 0.7, wide ? 0.45 : 0.26, 1); sp.renderOrder = 10; sp.position.set(wx(x), topY(x, y) + 1.35, wz(y)); world.add(sp);
+  tween((wide ? 1.3 : 0.95) / Math.sqrt(speed), (k) => { sp.position.y = topY(x, y) + 1.35 + k * 0.55; sp.material.opacity = 1 - k * k; }).then(() => { world.remove(sp); tex.dispose(); });
 }
 async function animDeath(u) {
   if (window.Snd) { Snd.sfx('die', 0.8); }
