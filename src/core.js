@@ -151,6 +151,27 @@
     save.gold -= c; save.levels[id] = (save.levels[id] || 0) + 1; return true;
   }
   function squadCost(squad) { return squad.reduce((s, id) => s + CLASSES[id].cost, 0); }
+  // 자동 편성: 해금/레벨 상태 기준, 코스트 상한 안에서 전력 합이 최대인 최대 4기 조합 (중복 허용, 역할 보정)
+  function autoSquad(save) {
+    const ids = PLAYABLE.filter((id) => isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
+    const pw = {}; ids.forEach((id) => { const c = CLASSES[id], s = lvScale(save.levels[id]); pw[id] = c.hp * s * 0.4 + c.atk * s * 3 + c.def * s * 1.5 + (c.skills || []).filter((k) => k.lv <= save.levels[id]).length * 6; });
+    const heal = (id) => (CLASSES[id].skills || []).some((k) => isHeal(k) && k.lv <= save.levels[id]);
+    let best = null, bs = -1;
+    const rec = (start, cur, cost) => {
+      if (cur.length) {
+        let sc = cur.reduce((s, id) => s + pw[id], 0);
+        const cnt = {}; cur.forEach((id) => { cnt[id] = (cnt[id] || 0) + 1; }); Object.values(cnt).forEach((n) => { if (n > 1) sc *= Math.pow(0.95, n - 1); });
+        if (cur.some(heal)) sc *= 1.12;
+        if (cur.some((id) => CLASSES[id].rmax === 1 || CLASSES[id].grp === 'M')) sc *= 1.08;
+        if (cur.some((id) => CLASSES[id].rmax >= 3)) sc *= 1.06;
+        if (sc > bs) { bs = sc; best = cur.slice(); }
+      }
+      if (cur.length >= 4) return;
+      for (let i = start; i < ids.length; i++) { const c = CLASSES[ids[i]].cost; if (cost + c <= save.costCap) { cur.push(ids[i]); rec(i, cur, cost + c); cur.pop(); } }
+    };
+    rec(0, [], 0);
+    return best || save.squad;
+  }
   function squadValid(save) {
     return save.squad.length > 0 && squadCost(save.squad) <= save.costCap && save.squad.every((id) => isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
   }
@@ -370,6 +391,6 @@
     return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { COLO, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { COLO, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, autoSquad, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
