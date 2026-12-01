@@ -498,10 +498,11 @@ function preloadFx() { // 전투 시작 시 출전 유닛의 스킬 이펙트를
   const seen = new Set(['impacts/hit-spark', 'impacts/crit-hit']);
   for (const u of B.units) for (const S of C.CLASSES[u.id].skills || []) { const f = fxFor(u, S); seen.add(f.hit); if (f.charge) seen.add(f.charge); }
   seen.forEach((id) => fxSheet(id));
+  for (const u of B.units) if (isUlt(u, ((C.CLASSES[u.id].skills || [])).slice().sort((a, b) => a.od - b.od).pop())) new Image().src = `assets/sprites/${C.CLASSES[u.id].sprite}_${u.team === 'E' ? 'e' : 'p'}.png`;
 }
 // ===== 필살기 컷인: 클래스의 최상위 스킬(OD 4 이상)을 쓸 때 화면 가로 띠로 연출 =====
 function isUlt(u, S) { const ks = C.CLASSES[u.id].skills || []; if (!S || !ks.length) return false; const mx = Math.max(...ks.map((k) => k.od)); return S.od >= 4 && S.od === mx && S === ks.filter((k) => k.od === mx).pop(); }
-function cutIn(u, S, enemy) {
+async function cutIn(u, S, enemy) {
   const col = '#' + (skillCol(u.id, true)).toString(16).padStart(6, '0'), c = C.CLASSES[u.id], sp = c.sprite + (enemy ? '_e' : '_p'), d = 1000 / speed;
   const el = document.createElement('div');
   el.style.cssText = 'position:fixed;left:0;right:0;top:34%;height:30%;z-index:30;pointer-events:none;clip-path:inset(-100vh 0 0 0);display:flex;align-items:center;justify-content:' + (enemy ? 'flex-start' : 'flex-end');
@@ -514,6 +515,7 @@ function cutIn(u, S, enemy) {
   const tx = document.createElement('div');
   tx.style.cssText = `position:relative;margin:0 5%;max-width:52%;text-align:${enemy ? 'left' : 'right'};color:#fff;font:700 clamp(30px,7vw,84px)/1.05 'Gowun Batang','Noto Sans KR',serif;text-shadow:0 0 22px ${col},0 3px 0 #000;letter-spacing:.04em`;
   tx.innerHTML = `<div style="font:500 clamp(12px,2vw,22px) 'Noto Sans KR',sans-serif;color:${col};letter-spacing:.3em;text-shadow:0 1px 2px #000">${c.name} · 필살기</div>${S.name}`;
+  try { await Promise.race([im.decode(), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* 로드 실패는 이미지 없이 진행 */ }
   el.append(bg, ln, im, tx); document.body.appendChild(el);
   const sl = enemy ? '-100%' : '100%';
   el.animate([{ transform: `translateX(${sl})`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1, offset: 0.18 }, { transform: 'translateX(0)', opacity: 1, offset: 0.8 }, { transform: `translateX(${enemy ? '40%' : '-40%'})`, opacity: 0 }], { duration: d, easing: 'ease-out' });
