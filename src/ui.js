@@ -3,7 +3,7 @@
   let save = (() => { try { return C.migrate(JSON.parse(localStorage.getItem(KEY)) || C.newSave()); } catch (e) { return C.newSave(); } })();
   const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
   let skI = 0, B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
-  const TW = 72, TH = 41, HZ = 21, SIDE = 42, SPH = 83, OX = 8 * 36 + 10, OY = 76, CW = 8 * 72 + 20, CH = 76 + 14 * 20.5 + 83 + 12, PLAIN = location.hash.indexOf('plain') >= 0;
+  let OX = 298, CW = 596, CH = 458; const TW = 72, TH = 41, HZ = 21, SIDE = 42, SPH = 83, OY = 76, PLAIN = location.hash.indexOf('plain') >= 0;
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
@@ -39,7 +39,7 @@
 
   function start(i, ch) {
     if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); }
-    msg = ''; B = C.newBattle(save, i, ch); sel = null; mode = null; auto = false; busy = false;
+    msg = ''; B = C.newBattle(save, i, ch); OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
     h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
     canvas.onclick = onClick; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
@@ -87,7 +87,7 @@
     mk('이동 취소', () => { u.x = sel.ux; u.y = sel.uy; sel = null; mode = null; draw(); });
   }
   const sp = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - B.hm[y][x] * HZ - (B.map[y][x] === '~' ? -8 : 0)];
-  const order = () => { const l = []; for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) l.push([x, y]); return l.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])); };
+  const order = () => { const l = []; for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) l.push([x, y]); return l.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])); };
   const IMG = {}; ['55', '53', '24'].forEach((k) => { const i = new Image(); i.onload = () => { IMG[k] = i; if (B) draw(); }; i.src = 'assets/tiles/voxelTile_' + k + '.png'; });
   function poly(g, pts, fill, stroke) { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); } }
   function inPoly(px, py, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }

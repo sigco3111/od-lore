@@ -49,7 +49,7 @@ scene.fog = new THREE.Fog(SKY_BOT.getHex(), 24, 60);
 
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 200);
 function placeCam() {
-  const asp = innerWidth / innerHeight, s = 6.2 / zoom;
+  const asp = innerWidth / innerHeight, s = 6.2 * (Math.max(B.W, B.H) + 1) / 9 / zoom;
   cam.left = -s * asp; cam.right = s * asp; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
   const a = az * Math.PI / 180, e = el * Math.PI / 180, r = 25;
   cam.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r + 0.8, Math.sin(a) * Math.cos(e) * r); cam.lookAt(0, 0.8, 0);
@@ -106,17 +106,17 @@ const colGeos = {};
 for (let h = 1; h <= 3; h++) colGeos[h] = bakeAO(new RoundedBoxGeometry(GAP, h * LV, GAP, 2, 0.045), 0.6, 1);
 const bedGeo = bakeAO(new RoundedBoxGeometry(GAP, 0.3, GAP, 2, 0.03), 0.78, 1);
 
-const wx = (x) => x - (C.W - 1) / 2, wz = (y) => y - (C.H - 1) / 2;
+const wx = (x) => x - (B.W - 1) / 2, wz = (y) => y - (B.H - 1) / 2;
 const topY = (x, y) => (B.map[y][x] === '~' ? 0.3 : (B.hm[y][x] + 1) * LV);
 const world = new THREE.Group(); scene.add(world);
 {
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(C.W + 2.5, C.H + 2.5), new THREE.MeshStandardMaterial({ color: TH.ground, roughness: 1 }));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(B.W + 2.5, B.H + 2.5), new THREE.MeshStandardMaterial({ color: TH.ground, roughness: 1 }));
   g.rotation.x = -Math.PI / 2; g.position.y = -0.02; g.receiveShadow = true; world.add(g);
 }
 const mesh6 = (geo, mats) => new THREE.Mesh(geo, mats);
 const forest = [], water = [], pickPlanes = [];
 const pickMatInv = new THREE.MeshBasicMaterial({ visible: false });
-for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
+for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) {
   const t = B.map[y][x], h = B.hm[y][x];
   if (t === '~') {
     const bed = mesh6(bedGeo, [3, 4, 5, 6, 7, 8].map((s) => pickMat(tBed, x, y, s)));
@@ -284,7 +284,7 @@ function movePath(u, tx, ty) { // core 규칙 BFS + 경로 복원
   while (q.length) {
     const [x, y] = q.shift();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C.W || ny >= C.H) continue;
+      const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= B.W || ny >= B.H) continue;
       const o = C.at(B, nx, ny); if (o && o.team !== u.team) continue;
       const dh = B.hm[ny][nx] - B.hm[y][x]; if (dh > 1 || dh < -2) continue;
       const c = best[key(x, y)] + C.TERRAIN[B.map[ny][nx]].cost + (dh > 0 ? 1 : 0); if (c > u.mov) continue;
@@ -320,7 +320,7 @@ function scatter() {
     const kinds = TH.trees;
     put(kinds[Math.floor(HASH(x, y, 20) * kinds.length) % kinds.length], x, y, (HASH(x, y, 21) - 0.5) * 0.2, (HASH(x, y, 22) - 0.5) * 0.2, 1.15 + HASH(x, y, 23) * 0.35, HASH(x, y, 24) * Math.PI * 2);
   });
-  for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
+  for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) {
     const t = B.map[y][x]; if (t === '~' || t === 'f') continue;
     const r = HASH(x, y, 30), n = 2 + Math.floor(HASH(x, y, 31) * 3);
     for (let i = 0; i < (TH.tufts ? n : 0); i++) {
