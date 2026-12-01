@@ -642,9 +642,11 @@ let tip = null;
 function hoverTip(t, cx, cy) {
   if (!tip) { tip = document.createElement('div'); tip.style.cssText = "position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(22,17,13,.94);border:1px solid #8f6f2c;border-radius:3px;padding:6px 9px;font:12px 'Noto Sans KR',sans-serif;color:#e9dfc8;line-height:1.5"; document.body.appendChild(tip); }
   const u = t && B && C.at(B, t[0], t[1]);
-  if (!u || noui) { tip.style.display = 'none'; return; }
+  if (!t || !B || noui) { tip.style.display = 'none'; return; }
+  const TN = C.TERRAIN[B.map[t[1]][t[0]]], tl = `${TN.name}${TN.def ? ' · 방어 +' + Math.round(TN.def * 100) + '%' : ''} · 고도 ${B.hm[t[1]][t[0]]}`;
+  if (!u) { tip.innerHTML = `<span style="color:#b9ab8a">${tl}</span>`; tip.style.left = Math.min(innerWidth - 190, cx + 14) + 'px'; tip.style.top = (cy + 14) + 'px'; tip.style.display = 'block'; return; }
   const c = C.CLASSES[u.id], mx = u.maxhp;
-  tip.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv} <span style="color:#b9ab8a">${{ M: '근접', A: '궁병', G: '마법', R: '도적', H: '신성' }[c.grp] || ''}</span><br>HP ${u.hp}/${mx} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}`;
+  tip.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv} <span style="color:#b9ab8a">${{ M: '근접', A: '궁병', G: '마법', R: '도적', H: '신성' }[c.grp] || ''}</span><br>HP ${u.hp}/${mx} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}<br><span style="color:#b9ab8a">${tl}</span>`;
   tip.style.left = Math.min(innerWidth - 190, cx + 14) + 'px'; tip.style.top = (cy + 14) + 'px'; tip.style.display = 'block';
 }
 el_.addEventListener('pointerup', (e) => {

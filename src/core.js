@@ -270,6 +270,9 @@
               if (S && S.kind === 'aoe') sc += 10 + 8 * b.units.filter((v) => v.hp > 0 && v.team !== team && v !== t && dist(t, v.x, v.y) <= (S.r || 1)).length;
               if (S && S.kind === 'drain') sc += 6;
             }
+            // 위치 선호: 원거리는 근접 노출을 피하고, 누구나 숲/고지를 약간 선호 (동점 깨기 수준)
+            if (c.rmax >= 2 && !c.mon) sc -= 6 * b.units.filter((v) => v.hp > 0 && v.team !== team && dist(v, x, y) <= 1).length;
+            sc += (b.map[y][x] === 'f' ? 3 : 0) + 2 * hgt(b, x, y);
             if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, skill: o.skill, target: t };
           }
         }
