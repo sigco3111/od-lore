@@ -44,7 +44,7 @@ canvas{width:100%;max-width:640px;background:#2d3a2a;border:2px solid var(--gold
 .cc .sk{font-size:11px;color:var(--mute)}
 .cc .ft{margin-top:auto;display:flex;align-items:center;gap:6px}.cc .ft .bar{flex:1}
 .cc .tier{position:absolute;top:4px;right:6px;color:var(--gold);font-size:11px;letter-spacing:.1em}
-.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.slots{max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .slot{aspect-ratio:3/4;border:1px dashed var(--gold2);border-radius:4px;background:#14100d center top/cover no-repeat;position:relative;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
 .slot span{width:100%;text-align:center;background:#000b;font:700 12px 'Noto Sans KR';padding:3px;color:#f1d98f}
 .slot.empty{align-items:center;color:var(--mute);font-size:12px}
