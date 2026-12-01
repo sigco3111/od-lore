@@ -471,7 +471,12 @@ function fxFor(u, S) {
   if (S.kind === 'selfheal') return { hit: 'holy/heal', w: 1.5, self: true };
   if (S.kind === 'aoeheal') return { hit: 'holy/heal-aoe', w: (S.r || 1) * 2 + 1.6, charge: 'arcane/spell-charge' };
   const aoe = S.kind === 'aoe';
-  for (const [re, a, b, w1, w2, ch] of FXR) if (re.test(S.name)) return { hit: aoe ? b : a, w: aoe ? Math.max(w2, (S.r || 1) * 2 + 1.4) : w1, charge: ch };
+  if (S.kind === 'drain') return { hit: /흡혈|흡수|영혼/.test(S.name) || !/죽음|썩은/.test(S.name) ? 'shadow/soul-drain' : 'shadow/dark-explosion', w: 2.0, charge: 'arcane/spell-charge' };
+  if (/거미줄|가지|채찍|덩굴/.test(S.name)) return { hit: 'nature/vine-whip', w: aoe ? 3.0 : 1.8 };
+  if (/석화|전송|반사/.test(S.name)) return { hit: 'arcane/mana-burst', w: 1.8, charge: 'arcane/spell-charge' };
+  const rng = c.rmax > 1 && !c.magic;
+  for (const [re, a, b, w1, w2, ch] of FXR) if (re.test(S.name)) { if (rng && /^melee\//.test(aoe ? b : a)) break; return { hit: aoe ? b : a, w: aoe ? Math.max(w2, (S.r || 1) * 2 + 1.4) : w1, charge: ch }; }
+  if (rng) return { hit: aoe ? 'impacts/hit-spark' : 'impacts/bullet-impact', w: aoe ? 3.0 : 1.4 };
   if (S.kind === 'drain') return { hit: 'shadow/soul-drain', w: 2.0, charge: 'arcane/spell-charge' };
   if (c.magic) return { hit: 'arcane/mana-burst', w: aoe ? 3.2 : 1.8, charge: 'arcane/spell-charge' };
   return { hit: aoe ? 'melee/spin-slash' : 'impacts/crit-hit', w: aoe ? 3.0 : 1.6 };
