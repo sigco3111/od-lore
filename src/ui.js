@@ -1,6 +1,6 @@
 (function () {
   const C = window.Core, $ = document.getElementById('screen'), KEY = 'od-lore-save-v1';
-  let save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
+  let save = (() => { try { return C.migrate(JSON.parse(localStorage.getItem(KEY)) || C.newSave()); } catch (e) { return C.newSave(); } })();
   const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
   let B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
   const TW = 72, TH = 41, HZ = 21, SIDE = 42, SPH = 83, OX = 8 * 36 + 10, OY = 76, CW = 8 * 72 + 20, CH = 76 + 14 * 20.5 + 83 + 12, PLAIN = location.hash.indexOf('plain') >= 0;
@@ -8,7 +8,7 @@
 
   function menu() {
     const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어 · 도전 보상 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button>${save.cleared[i] ? `<button data-ch="${i}">도전</button><button data-ch3="${i}">도전3D</button>` : ''}<button data-st3="${i}">3D</button></div>`).join('');
-    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 10개 · 스테이지 12개.</p>`);
+    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>랭크 ${save.rank || 0} (${save.rp || 0}/${C.rankNeed(save.rank || 0)} RP)</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 10개 · 스테이지 12개.</p>`);
     $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
@@ -16,7 +16,7 @@
     $.querySelectorAll('[data-ch3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.ch3 + '&ch=1'; }));
     $.querySelectorAll('[data-st3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.st3; }));
   }
-  function req(u) { return Object.keys(u).map((k) => `${C.CLASSES[k].name} Lv${u[k]}`).join(' + '); }
+  function req(u) { return Object.keys(u).map((k) => (k === 'rank' ? `랭크 ${u[k]}` : `${C.CLASSES[k].name} Lv${u[k]}`)).join(' + '); }
   function grow() {
     const rows = Object.keys(C.CLASSES).map((id) => {
       const c = C.CLASSES[id], un = C.isUnlocked(save, id), lv = save.levels[id] || 0;
@@ -30,7 +30,7 @@
     const avail = Object.keys(C.CLASSES).filter((id) => C.isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
     const cur = save.squad.map((id, i) => `<button data-rm="${i}">${C.CLASSES[id].icon}${C.CLASSES[id].name} ✕</button>`).join('') || '<span class="muted">비어 있음</span>';
     const add = avail.map((id) => `<button data-ad="${id}" ${C.squadCost(save.squad) + C.CLASSES[id].cost > save.costCap || save.squad.length >= 4 ? 'disabled' : ''}>${C.CLASSES[id].icon}${C.CLASSES[id].name} (코스트 ${C.CLASSES[id].cost})</button>`).join('');
-    h(`<div class="card row"><button id="back">← 돌아가기</button><span>코스트 ${C.squadCost(save.squad)}/${save.costCap} · 최대 4기</span></div><h3>현재 편성</h3><div class="card">${cur}</div><h3>추가</h3><div class="card">${add}</div><p class="muted">스테이지를 처음 클리어할 때마다 코스트 상한이 1 늘어납니다.</p>`);
+    h(`<div class="card row"><button id="back">← 돌아가기</button><span>코스트 ${C.squadCost(save.squad)}/${save.costCap} · 최대 4기</span></div><h3>현재 편성</h3><div class="card">${cur}</div><h3>추가</h3><div class="card">${add}</div><p class="muted">승리하면 랭크 포인트(RP)를 얻고, 랭크가 오를 때마다 코스트 상한이 1 늘어납니다.</p>`);
     $.querySelector('#back').onclick = menu;
     $.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { save.squad.splice(+b.dataset.rm, 1); persist(); form(); }));
     $.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => { save.squad.push(b.dataset.ad); persist(); form(); }));
@@ -52,7 +52,7 @@
   }
   function end() {
     const r = C.finish(save, B), win = B.over === 'win'; persist();
-    msg = win ? `승리! ${r.gold}G 획득${r.first ? ' · 코스트 상한 +1' : ''}` : `패배... 위로금 ${r.gold}G. 클래스를 육성하고 다시 도전하세요.`; B = null; auto = false; draw0(); setTimeout(menu, 600);
+    msg = win ? `승리! ${r.gold}G 획득${' · RP +' + r.rp}${r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : ''}` : `패배... 위로금 ${r.gold}G · RP +${r.rp}. 클래스를 육성하고 다시 도전하세요.`; B = null; auto = false; draw0(); setTimeout(menu, 600);
   }
   function draw0() { if (ctx) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msg.split('!')[0].split('.')[0], canvas.width / 2, canvas.height / 2); } }
 

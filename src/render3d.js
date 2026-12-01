@@ -10,7 +10,7 @@ let az = +(hp.get('az') || 45), el = +(hp.get('el') || 35), zoom = +(hp.get('z')
 const noenv = hp.has('noenv'), noui = hp.has('noui');
 const LV = 0.5;
 const KEY = 'od-lore-save-v1';
-const save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
+const save = (() => { try { return C.migrate(JSON.parse(localStorage.getItem(KEY)) || C.newSave()); } catch (e) { return C.newSave(); } })();
 const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
 if (hp.get('squad')) { save.squad = hp.get('squad').split(','); const lv = +(hp.get('slv') || 8); save.squad.forEach((id) => (save.levels[id] = lv)); save.costCap = 99; } // dev 캡처용
 const B = C.newBattle(save, stage, hp.has('ch'));
@@ -535,7 +535,7 @@ function endCard() {
   const r = C.finish(save, B); persist(); const win = B.over === 'win';
   if (noui) return;
   const d = document.createElement('div'); d.id = 'odend';
-  d.innerHTML = `<div class="card"><div style="font-size:26px;margin-bottom:8px">${win ? '승리!' : '패배...'}</div><div>${win ? r.gold + 'G 획득' + (r.first ? ' · 코스트 상한 +1' : '') : '위로금 ' + r.gold + 'G'}</div><button onclick="location.href='index.html'">로비로</button></div>`;
+  d.innerHTML = `<div class="card"><div style="font-size:26px;margin-bottom:8px">${win ? '승리!' : '패배...'}</div><div>${win ? r.gold + 'G 획득' + (' · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '')) : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><button onclick="location.href='index.html'">로비로</button></div>`;
   document.body.appendChild(d);
 }
 function loop() {

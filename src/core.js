@@ -19,9 +19,9 @@
     ranger: { name: '레인저', icon: '🦅', cost: 4, hp: 50, atk: 17, def: 4, mov: 4, rmin: 2, rmax: 4, magic: false, tier: 3,
       skill: { name: '저격', od: 4, mult: 2.4, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: { archer: 5 } },
     warlock: { name: '워록', icon: '🔯', cost: 5, hp: 44, atk: 22, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 3,
-      skill: { name: '암흑폭발', od: 5, mult: 1.9, lv: 2, kind: 'aoe' }, unlock: { mage: 4 } },
+      skill: { name: '암흑폭발', od: 5, mult: 1.9, lv: 2, kind: 'aoe' }, unlock: { mage: 4, rank: 6 } },
     paladin: { name: '성기사', icon: '⚜️', cost: 5, hp: 76, atk: 15, def: 9, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 3,
-      skill: { name: '신성치유', od: 5, mult: 0.35, lv: 2, kind: 'heal' }, unlock: { soldier: 5, healer: 3 } },
+      skill: { name: '신성치유', od: 5, mult: 0.35, lv: 2, kind: 'heal' }, unlock: { soldier: 5, healer: 3, rank: 6 } },
   };
   // 클래스 상성: 키 클래스가 값 클래스에게 강함(+25%)
   const STRONG = { soldier: 'rogue', rogue: 'mage', mage: 'soldier', archer: 'healer', healer: 'archer', lancer: 'soldier', knight: 'lancer', ranger: 'mage', warlock: 'knight', paladin: 'warlock' };
@@ -56,11 +56,11 @@
 
   const lvScale = (lv) => 1 + (lv - 1) * 0.1;
   function newSave() {
-    return { gold: 100, cleared: {}, costCap: 8, levels: { soldier: 1, archer: 1, rogue: 0, healer: 0, mage: 0 }, squad: ['soldier', 'archer', 'soldier', 'archer'] };
+    return { gold: 100, cleared: {}, rank: 0, rp: 0, costCap: 8, levels: { soldier: 1, archer: 1, rogue: 0, healer: 0, mage: 0 }, squad: ['soldier', 'archer', 'soldier', 'archer'] };
   }
   function isUnlocked(save, id) {
     const u = CLASSES[id].unlock; if (!u) return true;
-    return Object.keys(u).every((k) => (save.levels[k] || 0) >= u[k]);
+    return Object.keys(u).every((k) => (k === 'rank' ? (save.rank || 0) : (save.levels[k] || 0)) >= u[k]);
   }
   function levelCost(save, id) { return 40 + 30 * (save.levels[id] || 0); }
   function levelUp(save, id) {
@@ -192,14 +192,32 @@
   }
   function aiStep(b) { const a = aiPick(b, b.turn); if (!a) { endTurn(b); return false; } return actOne(b, a); }
 
+  // 랭크 포인트(RP): 전투 결과로 쌓이고, 임계치를 넘으면 랭크업 -> 코스트 상한 +1. (원작 상세 수치는 추정치)
+  const BASE_CAP = 8, MAX_RANK = 30;
+  const rankNeed = (rank) => 30 + 10 * rank;
+  function migrate(save) {
+    if (save.rank === undefined) { save.rank = Math.max(0, (save.costCap || BASE_CAP) - BASE_CAP); save.rp = 0; }
+    save.costCap = BASE_CAP + save.rank; return save;
+  }
+  function addRp(save, n) {
+    migrate(save); let ranked = 0; save.rp += n;
+    while (save.rank < MAX_RANK && save.rp >= rankNeed(save.rank)) { save.rp -= rankNeed(save.rank); save.rank++; ranked++; }
+    if (save.rank >= MAX_RANK) save.rp = 0;
+    save.costCap = BASE_CAP + save.rank; return ranked;
+  }
+  function stageRp(idx) { return 30 + 10 * idx; }
   function finish(save, b) {
-    if (b.over !== 'win') { const g = Math.round(STAGES[b.stage].gold * 0.3); save.gold += g; return { gold: g, first: false }; }
-    const st = STAGES[b.stage], first = !save.cleared[b.stage];
+    migrate(save);
+    const st = STAGES[b.stage], rp0 = stageRp(b.stage);
+    if (b.over !== 'win') { const g = Math.round(st.gold * 0.3), rp = Math.round(rp0 * 0.1); save.gold += g; const up = addRp(save, rp); return { gold: g, rp, rankUp: up, first: false }; }
+    const first = !save.cleared[b.stage];
     const gold = first ? st.gold : (b.challenge ? Math.round(st.gold * 0.8) : Math.round(st.gold / 2));
-    save.gold += gold; if (first) { save.cleared[b.stage] = true; save.costCap += 1; }
-    return { gold, first };
+    const rp = first ? rp0 : (b.challenge ? Math.round(rp0 * 0.6) : Math.round(rp0 * 0.3));
+    save.gold += gold; if (first) save.cleared[b.stage] = true;
+    const up = addRp(save, rp);
+    return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
