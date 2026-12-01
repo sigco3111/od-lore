@@ -174,6 +174,18 @@ function makeUnitObj(u) {
     const col = u.team === 'P' ? 0x2d6fd6 : 0xc0392b;
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.26, 4, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 })); body.position.y = 0.33; body.castShadow = true; root.add(body);
   }
+  const tc = u.team === 'P' ? 0x3f8fff : 0xff4646;
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.36, 28), new THREE.MeshBasicMaterial({ color: tc, transparent: true, opacity: 0.42, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.025; disc.renderOrder = 3; root.add(disc);
+  const trim = new THREE.Mesh(new THREE.RingGeometry(0.33, 0.4, 28), new THREE.MeshBasicMaterial({ color: u.team === 'P' ? 0xcfe4ff : 0xffd0c8, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
+  trim.rotation.x = -Math.PI / 2; trim.position.y = 0.03; trim.renderOrder = 3; root.add(trim);
+  if (u.team === 'E') {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cg = cv.getContext('2d');
+    const gr = cg.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(255,225,215,.75)'); gr.addColorStop(1, 'rgba(255,225,215,0)');
+    cg.fillStyle = gr; cg.fillRect(0, 0, 64, 64);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+    gl.scale.set(UNIT_H * 0.9, UNIT_H * 0.9, 1); gl.position.y = UNIT_H * 0.45; gl.position.z = -0.01; gl.renderOrder = 2; root.add(gl);
+  }
   const hb = makeHpBar(u); hb.sp.position.y = UNIT_H + 0.18; root.add(hb.sp);
   root.position.set(wx(u.x), unitBaseY(u), wz(u.y));
   world.add(root);
