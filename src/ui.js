@@ -3,7 +3,7 @@
   let save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || C.newSave(); } catch (e) { return C.newSave(); } })();
   const persist = () => localStorage.setItem(KEY, JSON.stringify(save));
   let B = null, sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], busy = false, canvas, ctx, msg = '';
-  const CS = 72, PLAIN = location.hash.indexOf('plain') >= 0;
+  const TW = 84, TH = 42, HZ = 20, OX = 8 * 42 + 10, OY = 96, CW = 8 * 84 + 20, CH = 96 + 8 * 42 + 60, PLAIN = location.hash.indexOf('plain') >= 0;
   const h = (s) => { $.innerHTML = s; };
 
   function menu() {
@@ -36,7 +36,7 @@
   function start(i) {
     if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); }
     msg = ''; B = C.newBattle(save, i); sel = null; mode = null; auto = false; busy = false;
-    h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${C.W * CS}" height="${C.H * CS}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
+    h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
     canvas.onclick = onClick; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
     document.getElementById('auto').onclick = (e) => { auto = !auto; e.target.textContent = '위임 ' + (auto ? 'ON' : 'OFF'); e.target.classList.toggle('on', auto); loop(); };
@@ -55,8 +55,9 @@
 
   function onClick(e) {
     if (!B || B.turn !== 'P' || auto || busy) return;
-    const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * C.W), y = Math.floor((e.clientY - r.top) / r.height * C.H);
-    const u = C.at(B, x, y);
+    const r = canvas.getBoundingClientRect(), p = pick((e.clientX - r.left) / r.width * CW, (e.clientY - r.top) / r.height * CH);
+    if (!p) { sel = null; mode = null; return draw(); }
+    const x = p[0], y = p[1], u = C.at(B, x, y);
     if (mode === 'move') {
       if (reach.some(([a, b]) => a === x && b === y)) { sel.to = [x, y]; sel.ux = sel.unit.x; sel.uy = sel.unit.y; mode = 'choose'; ghostMove(); }
       else if (u && u.team === 'P' && !u.done) pickUnit(u); else { sel = null; mode = null; }
@@ -79,23 +80,43 @@
     mk('대기', () => { C.act(B, { unit: u, to: null, kind: 'wait' }); sel = null; mode = null; draw(); loop(); });
     mk('이동 취소', () => { u.x = sel.ux; u.y = sel.uy; sel = null; mode = null; draw(); });
   }
+  const sp = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - B.hm[y][x] * HZ - (B.map[y][x] === '~' ? -8 : 0)];
+  const order = () => { const l = []; for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) l.push([x, y]); return l.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])); };
+  function poly(g, pts, fill, stroke) { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); } }
+  function inPoly(px, py, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  function hexOf(x, y) { const [sx, sy] = sp(x, y), d = B.hm[y][x] * HZ + 8; return [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx + TW / 2, sy + TH / 2 + d], [sx, sy + TH + d], [sx - TW / 2, sy + TH / 2 + d], [sx - TW / 2, sy + TH / 2]]; }
+  function pick(px, py) {
+    const o = order().reverse();
+    for (const [x, y] of o) { const u = C.at(B, x, y); if (u) { const [sx, sy] = sp(x, y); if (Math.hypot(px - sx, py - (sy + TH / 2 - 22)) < 26) return [x, y]; } }
+    for (const [x, y] of o) if (inPoly(px, py, hexOf(x, y))) return [x, y];
+    return null;
+  }
   function draw() {
-    if (!B) return; const g = ctx; g.clearRect(0, 0, canvas.width, canvas.height);
-    for (let y = 0; y < C.H; y++) for (let x = 0; x < C.W; x++) {
-      const t = B.map[y][x]; g.fillStyle = t === '~' ? '#2b5d8c' : t === 'f' ? '#2f6b34' : ((x + y) % 2 ? '#47703f' : '#4d7844'); g.fillRect(x * CS, y * CS, CS, CS);
-      g.strokeStyle = 'rgba(0,0,0,.2)'; g.strokeRect(x * CS, y * CS, CS, CS); if (t === 'f') { g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#cfe8c0'; g.fillText(PLAIN ? 'T' : '🌲', x * CS + CS / 2, y * CS + CS / 2 + 10); }
+    if (!B) return; const g = ctx; g.clearRect(0, 0, CW, CH);
+    const hl = {}; const mark = (list, col) => list.forEach(([x, y]) => (hl[x + ',' + y] = col));
+    if (mode === 'move') mark(reach, 'rgba(80,160,255,.55)');
+    if (mode === 'atk' || mode === 'skill') mark(tgts.map((t) => [t.x, t.y]), 'rgba(255,70,70,.6)');
+    for (const [x, y] of order()) {
+      const t = B.map[y][x], hh = B.hm[y][x], [sx, sy] = sp(x, y), d = hh * HZ + 8, water = t === '~';
+      const base = water ? [210, 55, 38] : t === 'f' ? [120, 40, 28] : [95, 38, 30];
+      const L = (k) => `hsl(${base[0]},${base[1]}%,${base[2] + k}%)`;
+      const top = water ? L(0) : L(hh * 6), left = water ? L(-8) : `hsl(${28},30%,${34 + hh * 3}%)`, right = water ? L(-12) : `hsl(${28},30%,${24 + hh * 2}%)`;
+      if (!water || true) { poly(g, [[sx - TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + d], [sx - TW / 2, sy + TH / 2 + d]], left, 'rgba(0,0,0,.35)'); poly(g, [[sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + d], [sx + TW / 2, sy + TH / 2 + d]], right, 'rgba(0,0,0,.35)'); }
+      poly(g, [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]], top, 'rgba(0,0,0,.35)');
+      if (hl[x + ',' + y]) poly(g, [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]], hl[x + ',' + y]);
+      if (t === 'f') { g.fillStyle = '#1f4d25'; poly(g, [[sx, sy - 8], [sx + 16, sy + 26], [sx - 16, sy + 26]], '#1f5a2a'); poly(g, [[sx, sy - 22], [sx + 12, sy + 8], [sx - 12, sy + 8]], '#2a7a38'); }
+      const u = C.at(B, x, y);
+      if (u) {
+        const c = PLAIN ? { icon: { soldier: 'S', archer: 'A', rogue: 'R', healer: 'H', mage: 'M' }[u.id] } : C.CLASSES[u.id], cx = sx, cy = sy + TH / 2 - 22;
+        g.globalAlpha = u.done && u.team === 'P' ? 0.5 : 1;
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(cx, sy + TH / 2 + 2, 18, 8, 0, 0, 7); g.fill();
+        g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
+        if (sel && sel.unit === u) { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.stroke(); g.lineWidth = 1; }
+        g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icon, cx, cy + 8);
+        g.fillStyle = '#222'; g.fillRect(cx - 20, cy - 32, 40, 6); g.fillStyle = '#4fc27a'; g.fillRect(cx - 20, cy - 32, 40 * u.hp / u.maxhp, 6);
+        g.font = '11px sans-serif'; g.fillStyle = '#fff'; g.fillText('Lv' + u.lv + ' ' + u.hp, cx, cy - 36); g.globalAlpha = 1;
+      }
     }
-    const hl = (list, col) => list.forEach(([x, y]) => { g.fillStyle = col; g.fillRect(x * CS, y * CS, CS, CS); });
-    if (mode === 'move') hl(reach, 'rgba(80,160,255,.4)');
-    if (mode === 'atk' || mode === 'skill') hl(tgts.map((t) => [t.x, t.y]), 'rgba(255,80,80,.45)');
-    B.units.filter((u) => u.hp > 0).forEach((u) => {
-      const c = PLAIN ? { icon: { soldier: 'S', archer: 'A', rogue: 'R', healer: 'H', mage: 'M' }[u.id] } : C.CLASSES[u.id], cx = u.x * CS + CS / 2, cy = u.y * CS + CS / 2;
-      g.globalAlpha = u.done && u.team === 'P' ? 0.5 : 1; g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, CS * 0.38, 0, 7); g.fill();
-      if (sel && sel.unit === u) { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.stroke(); g.lineWidth = 1; }
-      g.font = '32px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icon, cx, cy + 11);
-      g.fillStyle = '#222'; g.fillRect(u.x * CS + 6, u.y * CS + CS - 10, CS - 12, 6); g.fillStyle = '#4fc27a'; g.fillRect(u.x * CS + 6, u.y * CS + CS - 10, (CS - 12) * u.hp / u.maxhp, 6);
-      g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.fillText('Lv' + u.lv + ' ' + u.hp, cx, u.y * CS + 14); g.globalAlpha = 1;
-    });
     document.getElementById('info').textContent = `턴 ${B.count} · ${B.turn === 'P' ? (auto ? '아군(위임)' : '아군 차례') : '적 차례'} · 오드 ${B.od.P} (적 ${B.od.E})`;
     document.getElementById('log').textContent = B.log.slice(-6).join(' | '); actions();
   }

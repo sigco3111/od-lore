@@ -18,11 +18,11 @@
   const TERRAIN = { '.': { name: '평지', cost: 1, def: 0 }, 'f': { name: '숲', cost: 2, def: 0.2 }, '~': { name: '물', cost: 99, def: 0 } };
 
   const STAGES = [
-    { name: '1. 초원의 첫 전투', gold: 60, map: ['........', '........', '..f..f..', '........', '........', '..f..f..', '........', '........'],
+    { name: '1. 초원의 첫 전투', h: ['00000000','00001100','00112110','01122210','01122210','00112110','00001100','00000000'], gold: 60, map: ['........', '........', '..f..f..', '........', '........', '..f..f..', '........', '........'],
       player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['soldier', 1, 6, 1], ['soldier', 1, 6, 4], ['archer', 1, 7, 3]] },
-    { name: '2. 숲길 매복', gold: 90, map: ['..ff....', '..ff..~.', '......~.', '.f....~.', '.f......', '......f.', '..~~..f.', '........'],
+    { name: '2. 숲길 매복', h: ['00001122','00001203','00011203','00112203','00112223','00011222','00001122','00000112'], gold: 90, map: ['..ff....', '..ff..~.', '......~.', '.f....~.', '.f......', '......f.', '..~~..f.', '........'],
       player: [[0, 0], [0, 2], [0, 4], [0, 6]], enemy: [['soldier', 2, 6, 0], ['archer', 2, 7, 2], ['rogue', 1, 7, 5], ['archer', 2, 7, 7]] },
-    { name: '3. 강변의 수문장', gold: 140, map: ['........', '..~~~~..', '..~..~..', '..~..~..', '..~~.~..', '.f....f.', '........', '........'],
+    { name: '3. 강변의 수문장', h: ['00000011','00000022','00022022','00022022','00002022','00000011','00000000','00000000'], gold: 140, map: ['........', '..~~~~..', '..~..~..', '..~..~..', '..~~.~..', '.f....f.', '........', '........'],
       player: [[0, 6], [1, 6], [0, 7], [1, 7]], enemy: [['soldier', 2, 6, 2], ['mage', 2, 7, 3], ['healer', 1, 7, 5], ['archer', 2, 7, 1]] },
   ];
 
@@ -55,10 +55,11 @@
     const st = STAGES[stageIdx], units = [];
     save.squad.forEach((id, i) => { const p = st.player[i]; if (p) units.push(makeUnit(id, save.levels[id], 'P', p[0], p[1])); });
     st.enemy.forEach((e) => units.push(makeUnit(e[0], e[1], 'E', e[2], e[3])));
-    return { stage: stageIdx, map: st.map, units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
+    return { stage: stageIdx, map: st.map, hm: st.h.map((r) => r.split('').map(Number)), units, turn: 'P', od: { P: 0, E: 0 }, count: 1, over: null, log: [] };
   }
   const at = (b, x, y) => b.units.find((u) => u.hp > 0 && u.x === x && u.y === y);
   const alive = (b, team) => b.units.filter((u) => u.hp > 0 && u.team === team);
+  const hgt = (b, x, y) => b.hm[y][x];
   const dist = (a, x, y) => Math.abs(a.x - x) + Math.abs(a.y - y);
 
   function reachable(b, u) {
@@ -68,7 +69,8 @@
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const o = at(b, nx, ny); if (o && o.team !== u.team) continue;
-        const c = best[key(x, y)] + TERRAIN[b.map[ny][nx]].cost; if (c > u.mov) continue;
+        const dh = hgt(b, nx, ny) - hgt(b, x, y); if (dh > 1 || dh < -2) continue; // 오르기 1칸, 내리기 2칸까지
+        const c = best[key(x, y)] + TERRAIN[b.map[ny][nx]].cost + (dh > 0 ? 1 : 0); if (c > u.mov) continue;
         if (best[key(nx, ny)] === undefined || c < best[key(nx, ny)]) { best[key(nx, ny)] = c; q.push([nx, ny]); }
       }
     }
@@ -78,13 +80,20 @@
     const c = CLASSES[u.id]; return [c.rmin, c.rmax + (skill && c.skill.rmaxBonus ? c.skill.rmaxBonus : 0)];
   }
   function targets(b, u, skill) {
-    const [mn, mx] = range(u, skill), heal = skill && CLASSES[u.id].skill.kind === 'heal';
-    return b.units.filter((t) => t.hp > 0 && (heal ? t.team === u.team : t.team !== u.team) && dist(u, t.x, t.y) >= (heal ? 0 : mn) && dist(u, t.x, t.y) <= mx);
+    const [mn, mx0] = range(u, skill), heal = skill && CLASSES[u.id].skill.kind === 'heal', melee = CLASSES[u.id].rmax === 1;
+    return b.units.filter((t) => {
+      if (t.hp <= 0 || (heal ? t.team !== u.team : t.team === u.team)) return false;
+      const dh = hgt(b, u.x, u.y) - hgt(b, t.x, t.y), d = dist(u, t.x, t.y);
+      if (!heal && melee && Math.abs(dh) > 1) return false; // 근접은 단차 2 이상이면 닿지 않음
+      const mx = mx0 + (!heal && !melee && dh >= 1 ? 1 : 0); // 원거리는 고지에서 사거리 +1
+      return d >= (heal ? 0 : mn) && d <= mx;
+    });
   }
   function calcDmg(b, a, t, mult) {
     const c = CLASSES[a.id]; let d = (a.atk * mult) - t.def * 0.5 * (c.magic ? 0.5 : 1) - 0; // 마법은 방어 일부 무시
     if (STRONG[a.id] === t.id) d *= 1.25; if (STRONG[t.id] === a.id) d *= 0.85;
     d *= 1 - TERRAIN[b.map[t.y][t.x]].def;
+    d *= 1 + 0.1 * Math.max(-2, Math.min(2, hgt(b, a.x, a.y) - hgt(b, t.x, t.y))); // 고지 +10%/단, 최대 ±20%
     return Math.max(1, Math.round(d));
   }
   function hit(b, a, t, mult) {
