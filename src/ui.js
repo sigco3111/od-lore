@@ -50,7 +50,7 @@
 
   function start(i, ch) {
     if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); }
-    msg = ''; B = C.newBattle(save, i, ch); OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
+    msg = ''; B = C.newBattle(save, i, ch); B.theme = C.STAGES[i].theme; OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
     h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
     canvas.onclick = onClick; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
@@ -109,6 +109,8 @@
     for (const [x, y] of o) if (inPoly(px, py, hexOf(x, y))) return [x, y];
     return null;
   }
+  const TP = { grass: { t: [95, 38, 30], s: [28, 30, 34], w: [210, 55, 38] }, autumn: { t: [30, 50, 33], s: [22, 30, 30], w: [205, 45, 36] }, swamp: { t: [105, 28, 24], s: [80, 18, 22], w: [100, 35, 28] }, dungeon: { t: [225, 12, 33], s: [230, 10, 26], w: [215, 40, 28] }, snow: { t: [200, 35, 74], s: [205, 25, 58], w: [200, 50, 55] }, desert: { t: [40, 55, 58], s: [32, 40, 42], w: [190, 40, 45] }, lava: { t: [12, 25, 24], s: [10, 20, 18], w: [16, 95, 50] } };
+  const SPR = {}; const spr = (u) => { const c = C.CLASSES[u.id], k = c.sprite + (u.team === 'P' ? '_p' : '_e'); if (!SPR[k]) { const im = new Image(); im.onload = () => draw(); im.src = 'assets/sprites/' + k + '.png'; SPR[k] = im; } return SPR[k]; };
   function draw() {
     if (!B) return; const g = ctx; g.clearRect(0, 0, CW, CH);
     const hl = {}; const mark = (list, col) => list.forEach(([x, y]) => (hl[x + ',' + y] = col));
@@ -116,10 +118,10 @@
     if (mode === 'atk' || mode === 'skill') mark(tgts.map((t) => [t.x, t.y]), 'rgba(255,70,70,.6)');
     for (const [x, y] of order()) {
       const t = B.map[y][x], hh = B.hm[y][x], [sx, sy] = sp(x, y), d = hh * HZ + 8, water = t === '~';
-      const base = water ? [210, 55, 38] : t === 'f' ? [120, 40, 28] : [95, 38, 30];
+      const P2 = TP[B.theme] || TP.grass, base = water ? P2.w : t === 'f' ? [P2.t[0], P2.t[1], P2.t[2] - 6] : P2.t;
       const L = (k) => `hsl(${base[0]},${base[1]}%,${base[2] + k}%)`;
-      const top = water ? L(0) : L(hh * 6), left = water ? L(-8) : `hsl(${28},30%,${34 + hh * 3}%)`, right = water ? L(-12) : `hsl(${28},30%,${24 + hh * 2}%)`;
-      const useImg = IMG['55'] && IMG['53'] && IMG['24'];
+      const top = water ? L(0) : L(hh * 6), left = water ? L(-8) : `hsl(${P2.s[0]},${P2.s[1]}%,${P2.s[2] + hh * 3}%)`, right = water ? L(-12) : `hsl(${P2.s[0]},${P2.s[1]}%,${P2.s[2] - 10 + hh * 2}%)`;
+      const useImg = false;
       if (useImg) {
         if (water) g.drawImage(IMG['24'], sx - TW / 2, sy, TW, SPH);
         else { for (let k = 0; k < hh; k++) g.drawImage(IMG['53'], sx - TW / 2, sy + (hh - k) * HZ, TW, SPH); g.drawImage(IMG['55'], sx - TW / 2, sy, TW, SPH); }
@@ -135,14 +137,16 @@
         const c = PLAIN ? { icon: c0(u.id) } : C.CLASSES[u.id], cx = sx, cy = sy + TH / 2 - 22;
         g.globalAlpha = u.done && u.team === 'P' ? 0.5 : 1;
         g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(cx, sy + TH / 2 + 2, 18, 8, 0, 0, 7); g.fill();
-        g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();
-        if (sel && sel.unit === u) { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.stroke(); g.lineWidth = 1; }
-        g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icon, cx, cy + 8);
-        g.fillStyle = '#222'; g.fillRect(cx - 20, cy - 32, 40, 6); g.fillStyle = '#4fc27a'; g.fillRect(cx - 20, cy - 32, 40 * u.hp / u.maxhp, 6);
-        g.font = '11px sans-serif'; g.fillStyle = '#fff'; g.fillText('Lv' + u.lv + ' ' + u.hp, cx, cy - 36); g.globalAlpha = 1;
+        const im = PLAIN ? null : spr(u), ok = im && im.complete && im.naturalWidth;
+        g.strokeStyle = u.team === 'P' ? '#6fb0ff' : '#ff6b5e'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, sy + TH / 2 + 2, 22, 10, 0, 0, 7); g.stroke(); g.lineWidth = 1;
+        if (ok) { const ih = 78, iw = ih * 2 / 3; g.drawImage(im, cx - iw / 2, sy + TH / 2 + 6 - ih, iw, ih); }
+        else { g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill(); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(c.icon, cx, cy + 8); }
+        if (sel && sel.unit === u) { g.strokeStyle = '#ffd34d'; g.lineWidth = 4; g.beginPath(); g.ellipse(cx, sy + TH / 2 + 2, 24, 11, 0, 0, 7); g.stroke(); g.lineWidth = 1; }
+        g.fillStyle = '#222'; g.fillRect(cx - 20, cy - 50, 40, 6); g.fillStyle = u.team === 'P' ? '#4fc27a' : '#d9534f'; g.fillRect(cx - 20, cy - 50, 40 * u.hp / u.maxhp, 6);
+        g.font = '11px sans-serif'; g.fillStyle = '#fff'; g.fillText('Lv' + u.lv + ' ' + u.hp, cx, cy - 54); g.globalAlpha = 1;
       }
     }
-    document.getElementById('info').textContent = `턴 ${B.count} · ${B.turn === 'P' ? (auto ? '아군(위임)' : '아군 차례') : '적 차례'} · 오드 ${B.od.P} (적 ${B.od.E})`;
+    document.getElementById('info').innerHTML = `<span class="hudt">제 ${B.count} 턴</span> <span class="hudside ${B.turn}">${B.turn === 'P' ? (auto ? '아군 · 위임' : '아군 차례') : '적 차례'}</span> <span class="muted">아군 OD <b>${B.od.P}</b> · 적 OD <b>${B.od.E}</b></span>`;
     document.getElementById('log').textContent = B.log.slice(-6).join(' | '); actions();
   }
   menu();
