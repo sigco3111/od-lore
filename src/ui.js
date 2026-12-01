@@ -99,7 +99,7 @@
     if (window.Snd) Snd.music(i >= 29 ? 'boss' : 'battle'); msg = ''; B = C.newBattle(save, i, ch); B.theme = C.STAGES[i].theme; OX = B.H * 36 + 10; CW = (B.W + B.H) * 36 + 20; CH = 76 + (B.W + B.H - 2) * 20.5 + 83 + 12; sel = null; mode = null; auto = false; busy = false;
     h(`<div class="card row"><span id="info"></span><span style="flex:1"></span><button id="auto">위임 OFF</button><button id="spd">속도 x1</button><button id="quit">포기</button></div><canvas id="cv" width="${CW}" height="${CH}"></canvas><div class="card row" id="acts"></div><div id="log" class="card"></div>`);
     canvas = document.getElementById('cv'); ctx = canvas.getContext('2d');
-    canvas.onclick = onClick; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
+    canvas.onclick = onClick; canvas.onpointermove = onHover; canvas.onpointerleave = () => { if (window.__tip2) window.__tip2.style.display = 'none'; }; document.getElementById('quit').onclick = () => { auto = false; B = null; menu(); };
     document.getElementById('auto').onclick = (e) => { auto = !auto; e.target.textContent = '위임 ' + (auto ? 'ON' : 'OFF'); e.target.classList.toggle('on', auto); loop(); };
     document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '속도 x' + speed; };
     draw(); loop();
@@ -114,6 +114,18 @@
   }
   function draw0() { if (ctx) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msg.split('!')[0].split('.')[0], canvas.width / 2, canvas.height / 2); } }
 
+  function onHover(e) {
+    let t = window.__tip2;
+    if (!t) { t = window.__tip2 = document.createElement('div'); t.style.cssText = "position:fixed;z-index:25;pointer-events:none;display:none;background:rgba(22,17,13,.94);border:1px solid #8f6f2c;border-radius:3px;padding:6px 9px;font:12px 'Noto Sans KR',sans-serif;color:#e9dfc8;line-height:1.5"; document.body.appendChild(t); }
+    if (!B) { t.style.display = 'none'; return; }
+    const r = canvas.getBoundingClientRect(), p = pick((e.clientX - r.left) / r.width * CW, (e.clientY - r.top) / r.height * CH);
+    if (!p) { t.style.display = 'none'; return; }
+    const u = C.at(B, p[0], p[1]), TN = C.TERRAIN[B.map[p[1]][p[0]]], tl = `${TN.name}${TN.def ? ' · 방어 +' + Math.round(TN.def * 100) + '%' : ''} · 고도 ${B.hm[p[1]][p[0]]}`;
+    if (u) { const c = C.CLASSES[u.id]; t.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv}<br>HP ${u.hp}/${u.maxhp} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}<br><span style="color:#b9ab8a">${tl}</span>`; }
+    else t.innerHTML = `<span style="color:#b9ab8a">${tl}</span>`;
+    t.style.left = Math.min(innerWidth - 190, e.clientX + 14) + 'px'; t.style.top = (e.clientY + 14) + 'px'; t.style.display = 'block';
+  }
+  document.addEventListener('pointermove', (e) => { if (window.__tip2 && e.target.id !== 'cv') window.__tip2.style.display = 'none'; });
   function onClick(e) {
     if (!B || B.turn !== 'P' || auto || busy) return;
     const r = canvas.getBoundingClientRect(), p = pick((e.clientX - r.left) / r.width * CW, (e.clientY - r.top) / r.height * CH);
