@@ -212,10 +212,10 @@
     d *= 1 + 0.1 * Math.max(-2, Math.min(2, hgt(b, a.x, a.y) - hgt(b, t.x, t.y))); // 고지 +10%/단, 최대 ±20%
     return Math.max(1, Math.round(d));
   }
-  function hit(b, a, t, mult) {
+  function hit(b, a, t, mult, sn) {
     const d = calcDmg(b, a, t, mult); t.hp = Math.max(0, t.hp - d);
     b.od[t.team] += Math.ceil(d / 10); // 피격 시 오드 충전
-    b.log.push(`${CLASSES[a.id].name} → ${CLASSES[t.id].name} ${d} 피해`); return d;
+    b.log.push(`${CLASSES[a.id].name}${sn ? '[' + sn + ']' : ''} → ${CLASSES[t.id].name} ${d} 피해`); return d;
   }
   // action: {unit, to:[x,y], kind:'attack'|'skill'|'wait', skill:index, target:unit}
   function act(b, a) {
@@ -231,9 +231,9 @@
       if (sk && S.kind === 'selfheal') u.hp = Math.min(u.maxhp, u.hp + Math.round(u.maxhp * S.mult));
       else if (sk && S.kind === 'heal') { a.target.hp = Math.min(a.target.maxhp, a.target.hp + Math.round(a.target.maxhp * S.mult)); }
       else if (sk && S.kind === 'aoeheal') b.units.filter((t) => t.hp > 0 && t.team === u.team && dist(a.target, t.x, t.y) <= (S.r || 1)).forEach((t) => { t.hp = Math.min(t.maxhp, t.hp + Math.round(t.maxhp * S.mult)); });
-      else if (sk && S.kind === 'aoe') b.units.filter((t) => t.hp > 0 && t.team !== u.team && dist(a.target, t.x, t.y) <= (S.r || 1)).forEach((t) => hit(b, u, t, S.mult));
-      else if (sk && S.kind === 'drain') { const d = hit(b, u, a.target, S.mult); u.hp = Math.min(u.maxhp, u.hp + Math.round(d * 0.5)); }
-      else hit(b, u, a.target, sk ? S.mult : 1);
+      else if (sk && S.kind === 'aoe') b.units.filter((t) => t.hp > 0 && t.team !== u.team && dist(a.target, t.x, t.y) <= (S.r || 1)).forEach((t) => hit(b, u, t, S.mult, S.name));
+      else if (sk && S.kind === 'drain') { const d = hit(b, u, a.target, S.mult, S.name); u.hp = Math.min(u.maxhp, u.hp + Math.round(d * 0.5)); }
+      else hit(b, u, a.target, sk ? S.mult : 1, sk ? S.name : '');
     } else if (a.to) { u.x = a.to[0]; u.y = a.to[1]; }
     u.done = true; checkOver(b);
     if (!b.over && alive(b, b.turn).every((x) => x.done)) endTurn(b);
