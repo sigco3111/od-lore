@@ -8,7 +8,7 @@
 
   function menu() {
     const stages = C.STAGES.map((s, i) => `<div class="card row"><b style="flex:1">${s.name}</b><span class="muted">${save.cleared[i] ? '클리어' : '보상 ' + s.gold + 'G'}</span><button class="pri" data-st="${i}">출전</button><button data-st3="${i}">3D</button></div>`).join('');
-    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 1단계: 클래스 5개 · 스테이지 3개. 임시 그래픽.</p>`);
+    h(`<div class="card row"><span>💰 ${save.gold}G</span><span>코스트 ${C.squadCost(save.squad)}/${save.costCap}</span><span style="flex:1"></span><button id="grow">클래스 육성</button><button id="form">편성</button><button id="reset">초기화</button></div>${msg ? `<div class="card">${msg}</div>` : ''}<h3>스테이지 선택</h3>${stages}<p class="muted">프로토타입 2단계: 클래스 10개 · 스테이지 8개.</p>`);
     $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
@@ -116,7 +116,7 @@
       if (t === 'f') { g.fillStyle = '#1f4d25'; poly(g, [[sx, sy - 8], [sx + 16, sy + 26], [sx - 16, sy + 26]], '#1f5a2a'); poly(g, [[sx, sy - 22], [sx + 12, sy + 8], [sx - 12, sy + 8]], '#2a7a38'); }
       const u = C.at(B, x, y);
       if (u) {
-        const c = PLAIN ? { icon: { soldier: 'S', archer: 'A', rogue: 'R', healer: 'H', mage: 'M' }[u.id] } : C.CLASSES[u.id], cx = sx, cy = sy + TH / 2 - 22;
+        const c = PLAIN ? { icon: { soldier: 'S', archer: 'A', rogue: 'R', healer: 'H', mage: 'M', knight: 'K', lancer: 'L', ranger: 'N', warlock: 'W', paladin: 'P' }[u.id] } : C.CLASSES[u.id], cx = sx, cy = sy + TH / 2 - 22;
         g.globalAlpha = u.done && u.team === 'P' ? 0.5 : 1;
         g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(cx, sy + TH / 2 + 2, 18, 8, 0, 0, 7); g.fill();
         g.fillStyle = u.team === 'P' ? '#2d6fd6' : '#c0392b'; g.beginPath(); g.arc(cx, cy, 20, 0, 7); g.fill();

@@ -133,7 +133,7 @@ for (const [x, y] of water) {
 // ===== 유닛 비주얼 =====
 const UNIT_H = 1.12;
 const spriteTex = {};
-for (const cls of ['soldier', 'archer', 'rogue', 'healer', 'mage']) for (const t of ['p', 'e']) {
+for (const cls of ['soldier', 'archer', 'rogue', 'healer', 'mage', 'knight', 'lancer', 'ranger', 'warlock', 'paladin']) for (const t of ['p', 'e']) {
   const k = `${cls}_${t}`, tx = tl.load(`assets/sprites/${k}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteTex[k] = tx;
 }
 const unitObjs = new Map(); // unit -> {root, mat, hpCv, hpTex, hpSp}

@@ -12,9 +12,19 @@
       skill: { name: '치유', od: 3, mult: 0.45, lv: 2, kind: 'heal' }, unlock: { soldier: 2 } },
     mage: { name: '마법사', icon: '🔮', cost: 4, hp: 38, atk: 18, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 2,
       skill: { name: '화염구', od: 4, mult: 1.5, lv: 2, kind: 'aoe' }, unlock: { archer: 3 } },
+    knight: { name: '기사', icon: '🛡️', cost: 3, hp: 88, atk: 13, def: 12, mov: 2, rmin: 1, rmax: 1, magic: false, tier: 2,
+      skill: { name: '방패강타', od: 3, mult: 1.7, lv: 2, kind: 'dmg' }, unlock: { soldier: 4 } },
+    lancer: { name: '창기사', icon: '🔱', cost: 3, hp: 62, atk: 15, def: 6, mov: 3, rmin: 1, rmax: 2, magic: false, tier: 2,
+      skill: { name: '관통찌르기', od: 3, mult: 1.9, lv: 2, kind: 'dmg' }, unlock: { soldier: 3, archer: 1 } },
+    ranger: { name: '레인저', icon: '🦅', cost: 4, hp: 50, atk: 17, def: 4, mov: 4, rmin: 2, rmax: 4, magic: false, tier: 3,
+      skill: { name: '저격', od: 4, mult: 2.4, lv: 2, kind: 'dmg', rmaxBonus: 1 }, unlock: { archer: 5 } },
+    warlock: { name: '워록', icon: '🔯', cost: 5, hp: 44, atk: 22, def: 2, mov: 3, rmin: 2, rmax: 3, magic: true, tier: 3,
+      skill: { name: '암흑폭발', od: 5, mult: 1.9, lv: 2, kind: 'aoe' }, unlock: { mage: 4 } },
+    paladin: { name: '성기사', icon: '⚜️', cost: 5, hp: 76, atk: 15, def: 9, mov: 3, rmin: 1, rmax: 1, magic: false, tier: 3,
+      skill: { name: '신성치유', od: 5, mult: 0.35, lv: 2, kind: 'heal' }, unlock: { soldier: 5, healer: 3 } },
   };
   // 클래스 상성: 키 클래스가 값 클래스에게 강함(+25%)
-  const STRONG = { soldier: 'rogue', rogue: 'mage', mage: 'soldier', archer: 'healer', healer: 'archer' };
+  const STRONG = { soldier: 'rogue', rogue: 'mage', mage: 'soldier', archer: 'healer', healer: 'archer', lancer: 'soldier', knight: 'lancer', ranger: 'mage', warlock: 'knight', paladin: 'warlock' };
   const TERRAIN = { '.': { name: '평지', cost: 1, def: 0 }, 'f': { name: '숲', cost: 2, def: 0.2 }, '~': { name: '물', cost: 99, def: 0 } };
 
   const STAGES = [
@@ -24,6 +34,16 @@
       player: [[0, 0], [0, 2], [0, 4], [0, 6]], enemy: [['soldier', 2, 6, 0], ['archer', 2, 7, 2], ['rogue', 1, 7, 5], ['archer', 2, 7, 7]] },
     { name: '3. 강변의 수문장', h: ['00000011','00000022','00022022','00022022','00002022','00000011','00000000','00000000'], gold: 140, map: ['........', '..~~~~..', '..~..~..', '..~..~..', '..~~.~..', '.f....f.', '........', '........'],
       player: [[0, 6], [1, 6], [0, 7], [1, 7]], enemy: [['soldier', 2, 6, 2], ['mage', 2, 7, 3], ['healer', 1, 7, 5], ['archer', 2, 7, 1]] },
+    { name: '4. 고지대 쟁탈전', h: ['00000000','00111100','01122210','01233210','01233210','01122210','00111100','00000000'], gold: 180, map: ['........', '..f..f..', '........', '...ff...', '...ff...', '........', '..f..f..', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['lancer', 3, 6, 2], ['lancer', 3, 6, 5], ['knight', 3, 7, 3], ['archer', 3, 7, 6]] },
+    { name: '5. 늪지의 저격수', h: ['00000000','00000000','00110011','00110011','00110011','00110011','00000000','00000000'], gold: 220, map: ['........', '..~..~..', '..~..~..', '........', '........', '..~..~..', '..~..~..', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['ranger', 3, 7, 1], ['ranger', 3, 7, 6], ['soldier', 3, 6, 3], ['soldier', 3, 6, 4]] },
+    { name: '6. 어둠의 의식', h: ['00000000','00011000','00122000','00122110','00122110','00022000','00011000','00000000'], gold: 260, map: ['....f...', '.f......', '........', '..f..f..', '..f..f..', '........', '......f.', '...f....'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 3, 6, 3], ['rogue', 3, 6, 6], ['rogue', 3, 7, 1], ['soldier', 3, 7, 4]] },
+    { name: '7. 성기사의 시련', h: ['00000011','00000122','00001222','00012221','00012221','00001222','00000122','00000011'], gold: 300, map: ['........', '....f...', '........', '..f....f', '..f....f', '........', '....f...', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['paladin', 4, 7, 3], ['lancer', 3, 6, 2], ['archer', 3, 6, 5]] },
+    { name: '8. 재기의 관문', h: ['00111100','00122100','01222210','12233221','12233221','01222210','00122100','00111100'], gold: 400, map: ['........', '...ff...', '..f..f..', '........', '........', '..f..f..', '...ff...', '........'],
+      player: [[0, 1], [0, 3], [0, 4], [0, 6]], enemy: [['warlock', 5, 7, 3], ['knight', 4, 6, 3], ['ranger', 4, 7, 5], ['rogue', 4, 6, 4]] },
   ];
 
   const lvScale = (lv) => 1 + (lv - 1) * 0.1;
