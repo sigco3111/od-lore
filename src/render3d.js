@@ -137,6 +137,11 @@ const spriteTex = {};
 for (const cls of ['soldier', 'archer', 'rogue', 'healer', 'mage', 'knight', 'lancer', 'ranger', 'warlock', 'paladin']) for (const t of ['p', 'e']) {
   const k = `${cls}_${t}`, tx = tl.load(`assets/sprites/${k}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteTex[k] = tx;
 }
+// 공격 이펙트 시트 (CC-BY 3.0 Clint Bellanger): 8열 프레임 x 8행 방향 (행: W,NW,N,NE,E,SE,S,SW)
+const fxTex = {};
+for (const f of ['fireball', 'icicle']) {
+  const t = tl.load(`assets/fx/${f}.png`); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; fxTex[f] = t;
+}
 const unitObjs = new Map(); // unit -> {root, mat, hpCv, hpTex, hpSp}
 function unitBaseY(u) { return topY(u.x, u.y); }
 function makeHpBar(u) {
@@ -319,7 +324,7 @@ async function animMove(u, path) {
     await tween(0.14 / speed, (k) => { o.root.position.lerpVectors(from, to, k); o.root.position.y += Math.sin(k * Math.PI) * 0.12; });
   }
 }
-async function animProjectile(a, tx, ty, color) {
+async function animProjectile(a, tx, ty, color, cls) {
   const curve = arcCurve(a.x, a.y, tx, ty);
   const e = curve.v2.clone();
   const SEG = 48;
@@ -333,14 +338,34 @@ async function animProjectile(a, tx, ty, color) {
   const coreIdx = coreGeo.index.count, glowIdx = glowGeo.index.count;
   coreGeo.setDrawRange(0, 0); glowGeo.setDrawRange(0, 0);
   world.add(core); world.add(glow);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  // 탄두: 클래스별 이펙트 스프라이트(마법=화염구, 궁수계=고드름), 없으면 글로우 볼
+  const fx = cls && C.CLASSES[cls] ? (C.CLASSES[cls].magic ? 'fireball' : (cls === 'archer' || cls === 'ranger' ? 'icicle' : null)) : null;
+  let ball, ballTex = null;
+  if (fx) {
+    ballTex = fxTex[fx].clone(); ballTex.needsUpdate = true; ballTex.repeat.set(1 / 8, 1 / 8);
+    ball = new THREE.Sprite(new THREE.SpriteMaterial({ map: ballTex, transparent: true, depthWrite: false }));
+    if (cls === 'warlock') ball.material.color.set(0xc07bff); // 암흑폭발: 보라 틴트
+    ball.scale.set(0.85, 0.85, 1);
+  } else {
+    ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  }
   ball.renderOrder = 8; world.add(ball);
+  const pv = new THREE.Vector3();
   await tween(Math.max(0.22, 0.45 / speed), (k) => {
     curve.getPoint(k, ball.position);
     coreGeo.setDrawRange(0, Math.floor(coreIdx * k)); glowGeo.setDrawRange(0, Math.floor(glowIdx * k));
-    const p = 1 + Math.sin(k * Math.PI * 6) * 0.15; ball.scale.setScalar(p);
+    if (ballTex) {
+      // 화면 기준 비행 방향으로 시트의 행 선택
+      const p0 = pv.copy(ball.position).project(cam), p1 = curve.getPoint(Math.min(1, k + 0.03)).project(cam);
+      const th = Math.atan2(-(p1.y - p0.y), p1.x - p0.x) * 180 / Math.PI;
+      const row = ((4 + Math.round(th / 45)) % 8 + 8) % 8, col = Math.floor(k * 24) % 8;
+      ballTex.offset.set(col / 8, 1 - (row + 1) / 8);
+    } else {
+      const p = 1 + Math.sin(k * Math.PI * 6) * 0.15; ball.scale.setScalar(p);
+    }
   });
-  world.remove(ball); ball.geometry.dispose(); ball.material.dispose();
+  world.remove(ball);
+  if (ballTex) { ball.material.dispose(); ballTex.dispose(); } else { ball.geometry.dispose(); ball.material.dispose(); }
   // 명중 섬광
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   flash.position.copy(e); world.add(flash);
@@ -456,7 +481,7 @@ async function exec(a) { // 행동 실행 + 연출
     const melee = c.rmax === 1;
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
-    else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, a.kind === 'skill' ? 0xff9a3d : 0xc07bff);
+    else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, a.kind === 'skill' ? 0xff9a3d : 0xc07bff, u.id);
     for (const [x, hp0] of before) {
       const d = x.hp - hp0; if (!d) continue;
       floatText(x.x, x.y, d > 0 ? '+' + d : '' + d, d > 0 ? '#6fe89a' : '#ffd34d');
@@ -569,9 +594,10 @@ renderer.setAnimationLoop(() => {
 });
 if (hp.has('trail')) { // 궤적 캡처용: 아처->적 연속 발사
   setTimeout(() => {
-    const u = C.alive(B, 'P').find((x) => x.id === 'archer') || C.alive(B, 'P')[0];
+    const want = hp.get('fxcls') || 'archer';
+    const u = C.alive(B, 'P').find((x) => x.id === want) || C.alive(B, 'P')[0];
     const t = C.alive(B, 'E')[0];
-    const fire = () => { animProjectile(u, t.x, t.y, 0xc07bff); };
+    const fire = () => { animProjectile(u, t.x, t.y, 0xc07bff, u.id); };
     fire(); setInterval(fire, 1500);
     if (hp.has('trailfreeze')) { // 전체 궤적 정지 표시
       setInterval(() => {}, 1e9);
