@@ -19,8 +19,8 @@
       stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어 · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
     });
     stages += '</div>';
-    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="colo">투기장</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
-    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#colo').onclick = colo; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach;
+    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="howto">게임 방법</button><button id="colo">투기장</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
+    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#howto').onclick = howto; $.querySelector('#colo').onclick = colo; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach;
     $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
     $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
     $.querySelectorAll('[data-ch]').forEach((b) => (b.onclick = () => start(+b.dataset.ch, true)));
@@ -38,6 +38,11 @@
     h(`<div class="top"><button id="back">← 돌아가기</button><span class="sp"></span><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div></div><h3>클래스 육성</h3><div class="cgrid">${rows}</div>`);
     $.querySelector('#back').onclick = menu;
     $.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { const y = scrollY; C.levelUp(save, b.dataset.g); persist(); grow(); scrollTo(0, y); }));
+  }
+  function howto() {
+    const T = [['목표', '적을 전부 쓰러뜨리면 승리합니다. 아군과 적이 한 유닛씩 번갈아 행동합니다.'], ['조작', '아군을 클릭해 선택, 이동할 칸 클릭, 이어서 적을 클릭해 공격합니다. 스킬은 선택한 유닛 패널에서 고릅니다. 3D 화면은 드래그로 회전, 휠로 확대합니다.'], ['OD 게이지', '공격하고 맞을수록 쌓입니다. 스킬은 OD를 소모하므로 아껴 쓰다 결정적인 순간에 쓰세요.'], ['클래스 육성', '골드로 클래스 레벨을 올리고, 조건을 채우면 상위 클래스가 해금됩니다. 상위 클래스일수록 코스트가 높습니다.'], ['부대 편성', '코스트 상한 안에서 4명을 고릅니다. 상한은 랭크가 오를 때마다 늘어납니다.'], ['위임 / 속도', '위임을 켜면 아군도 자동으로 싸웁니다. 속도 버튼으로 전투를 빠르게 볼 수 있습니다.'], ['도전 / 투기장', '클리어한 스테이지는 더 강한 적과 다시 도전할 수 있습니다. 투기장은 10단계 시련입니다.'], ['소리', '좌하단 스피커 버튼 또는 M 키로 음소거합니다.']];
+    h(`<div class="top"><button id="back">← 돌아가기</button></div><h3>게임 방법</h3><div class="cgrid" style="grid-template-columns:1fr">${T.map((t) => `<div class="cc" style="padding:10px 14px"><div class="bd"><div class="nm">${t[0]}</div><div class="sk" style="font-size:13px;white-space:normal">${t[1]}</div></div></div>`).join('')}</div>`);
+    $.querySelector('#back').onclick = menu;
   }
   function colo() {
     const done = save.colo || {}, n = Object.keys(done).length;
