@@ -490,6 +490,16 @@ if (!noui) {
   .hudside{padding:2px 10px;border-radius:2px;font-size:12px;font-weight:700;letter-spacing:.1em}.hudside.P{background:#1f3a5c;border:1px solid #4a76a8;color:#cfe3ff}.hudside.E{background:#4a1e1a;border:1px solid #a23a32;color:#ffd5cf}
   .hudod{display:flex;flex-direction:column;gap:2px;min-width:92px;font-size:10.5px;color:#a0937a;letter-spacing:.1em}.hudod .g{height:7px;background:#0c0a08;border:1px solid #3a2f23;border-radius:2px;overflow:hidden}.hudod .g i{display:block;height:100%}.hudod.P .g i{background:linear-gradient(90deg,#3a6aa0,#8fc3ff)}.hudod.E .g i{background:linear-gradient(90deg,#8f2f28,#ff8a7a)}.hudod b{color:#e9dfc8;font-weight:700;margin-left:4px}
   #odunit{bottom:112px;left:14px;transform:none;flex-direction:column;align-items:stretch;gap:5px;min-width:190px;display:none}#odunit .nm{font:700 15px 'Gowun Batang',serif;color:#f3e7c9}#odunit .nm em{font-style:normal;font:500 11px 'Noto Sans KR';color:#c9a24a;margin-left:6px}#odunit .hb{height:8px;background:#0c0a08;border:1px solid #3a2f23;border-radius:2px;overflow:hidden}#odunit .hb i{display:block;height:100%;background:linear-gradient(90deg,#3f8a4a,#8fe08a)}#odunit .st{font-size:11.5px;color:#cbbd9c;display:flex;gap:10px}
+  .odbar button{white-space:nowrap}.hudt,.hudside{white-space:nowrap}
+  @media(max-width:640px){
+   #odsnd{display:none}
+   #odtop{top:6px;width:calc(100vw - 12px);box-sizing:border-box;flex-wrap:wrap;gap:6px;padding:5px 8px;justify-content:center}
+   #odinfo{flex-wrap:wrap;gap:8px;justify-content:center;width:100%}.hudt{font-size:15px}.hudod{min-width:70px}
+   #odtop button{padding:5px 9px;font-size:12px}
+   #odunit{left:8px;bottom:104px;min-width:0;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px 10px}#odunit .st{flex-wrap:wrap;gap:4px 10px}
+   #odacts{bottom:50px;gap:6px;padding:5px 8px}#odacts button{padding:6px 10px;font-size:12px}
+   #odlog{left:62px;transform:none;max-width:calc(100vw - 74px);bottom:12px}
+  }
   #odend{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#000a,#000d);z-index:9}
   #odend .card{background:linear-gradient(#251d17,#17120f);color:#e9dfc8;padding:30px 48px;border:1px solid #c9a24a;border-radius:4px;text-align:center;font:500 15px 'Noto Sans KR',system-ui;box-shadow:0 10px 40px #000,inset 0 0 0 4px #120f0d,inset 0 0 0 5px #8f6f2c}
   #odend .ttl{font:700 38px 'Gowun Batang',serif;letter-spacing:.25em;margin-bottom:10px;text-shadow:0 2px 0 #000}#odend .ttl.w{color:#f1d98f}#odend .ttl.l{color:#c0675d}
