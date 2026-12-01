@@ -269,6 +269,8 @@
               sc = d + (d >= t.hp ? 150 : 0) - (S ? S.od * 2 : 0);
               if (S && S.kind === 'aoe') sc += 10 + 8 * b.units.filter((v) => v.hp > 0 && v.team !== team && v !== t && dist(t, v.x, v.y) <= (S.r || 1)).length;
               if (S && S.kind === 'drain') sc += 6;
+              if (CLASSES[t.id].skills.some((k) => k.kind === 'heal' || k.kind === 'aoeheal')) sc += 14; // 회복 직군 우선 격파
+              else if (CLASSES[t.id].magic) sc += 6;
             }
             if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, skill: o.skill, target: t };
           }
