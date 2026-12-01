@@ -305,6 +305,7 @@ function moveGuide(u, tx, ty) {
 // KayKit Forest 소품
 const NAMES = ['tree_pine', 'tree_leaf1', 'tree_leaf2', 'grass1', 'grass2', 'grass3', 'bush1', 'bush2', 'pebble', 'rock1', 'rock2'];
 const protos = {};
+const ldEl = document.createElement('div'); ldEl.textContent = '맵 불러오는 중…'; ldEl.style.cssText = "position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);padding:10px 22px;background:#1b1510e6;color:#e9dfc8;border:1px solid #c9a24a;border-radius:3px;font:600 14px 'Noto Sans KR',system-ui;z-index:50;pointer-events:none"; document.body.appendChild(ldEl); setTimeout(() => ldEl.remove(), 30000);
 const decor = new THREE.Group(); world.add(decor); let nDone = 0, scattered = false;
 const glt = new GLTFLoader();
 NAMES.forEach((n) => glt.load(`assets/models/nature/${n}.gltf`, (gl) => {
@@ -312,7 +313,7 @@ NAMES.forEach((n) => glt.load(`assets/models/nature/${n}.gltf`, (gl) => {
   const box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const w = new THREE.Group(); o.position.set(-ctr.x, -box.min.y, -ctr.z); w.add(o); w.userData.h = sz.y; protos[n] = w; modelDone();
 }, undefined, (e) => { console.error('gltf', n, e); modelDone(); }));
-function modelDone() { if (++nDone === NAMES.length && !scattered) { scattered = true; scatter(); } }
+function modelDone() { if (++nDone === NAMES.length && !scattered) { scattered = true; scatter(); ldEl.remove(); } }
 function scatter() {
   const put = (name, x, y, dx, dz, targetH, rot) => {
     const p = protos[name]; if (!p) return;
