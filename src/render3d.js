@@ -462,20 +462,28 @@ let sel = null, mode = null, auto = false, speed = 1, reach = [], tgts = [], bus
 const ui = {};
 if (!noui) {
   const css = document.createElement('style');
-  css.textContent = `.odbar{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(16,20,30,.82);color:#e8e6df;padding:8px 12px;border-radius:10px;font:13px system-ui,sans-serif;z-index:5;backdrop-filter:blur(4px)}
-  .odbar button{background:#2a3350;color:#e8e6df;border:1px solid #445;border-radius:8px;padding:6px 12px;font:13px system-ui;cursor:pointer}
-  .odbar button:disabled{opacity:.4;cursor:default}
-  .odbar button.on{background:#3d6ecf}
-  #odtop{top:10px} #odacts{bottom:52px} #odlog{bottom:10px;max-width:90vw;color:#b9c2d8;font-size:12px}
-  #odend{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.66);z-index:9}
-  #odend .card{background:#1b2130;color:#fff;padding:28px 36px;border-radius:14px;text-align:center;font:16px system-ui}
-  #odend button{margin-top:14px;background:#3d6ecf;color:#fff;border:0;border-radius:8px;padding:10px 22px;font:15px;cursor:pointer}`;
+  css.textContent = `.odbar{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:linear-gradient(#251d17ee,#17120fee);color:#e9dfc8;padding:7px 14px;border:1px solid #8f6f2c;border-radius:4px;box-shadow:0 3px 10px #000a,inset 0 0 0 3px #120f0d,inset 0 0 0 4px #3a2f2388;font:600 13px 'Noto Sans KR',system-ui,sans-serif;z-index:5}
+  .odbar button{background:linear-gradient(#3a2f23,#2a2119);color:#e9dfc8;border:1px solid #8f6f2c;border-radius:3px;padding:6px 13px;font:600 13px 'Noto Sans KR',system-ui;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1a}
+  .odbar button:hover:not(:disabled){filter:brightness(1.3)}
+  .odbar button:disabled{opacity:.35;cursor:default}
+  .odbar button.on{background:linear-gradient(#b3862f,#7d5a17);color:#1a1209;border-color:#e0bd68}
+  #odtop{top:10px} #odacts{bottom:56px;flex-wrap:wrap;justify-content:center;max-width:94vw} #odlog{bottom:10px;max-width:92vw;color:#b8ac94;font-size:12px;font-weight:400;padding:5px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #odinfo{display:flex;align-items:center;gap:14px}
+  .hudt{font:700 17px 'Gowun Batang',serif;color:#f1d98f;letter-spacing:.04em}.hudt small{font:500 11px 'Noto Sans KR';color:#a0937a;margin-left:3px}
+  .hudside{padding:2px 10px;border-radius:2px;font-size:12px;font-weight:700;letter-spacing:.1em}.hudside.P{background:#1f3a5c;border:1px solid #4a76a8;color:#cfe3ff}.hudside.E{background:#4a1e1a;border:1px solid #a23a32;color:#ffd5cf}
+  .hudod{display:flex;flex-direction:column;gap:2px;min-width:92px;font-size:10.5px;color:#a0937a;letter-spacing:.1em}.hudod .g{height:7px;background:#0c0a08;border:1px solid #3a2f23;border-radius:2px;overflow:hidden}.hudod .g i{display:block;height:100%}.hudod.P .g i{background:linear-gradient(90deg,#3a6aa0,#8fc3ff)}.hudod.E .g i{background:linear-gradient(90deg,#8f2f28,#ff8a7a)}.hudod b{color:#e9dfc8;font-weight:700;margin-left:4px}
+  #odunit{bottom:112px;left:14px;transform:none;flex-direction:column;align-items:stretch;gap:5px;min-width:190px;display:none}#odunit .nm{font:700 15px 'Gowun Batang',serif;color:#f3e7c9}#odunit .nm em{font-style:normal;font:500 11px 'Noto Sans KR';color:#c9a24a;margin-left:6px}#odunit .hb{height:8px;background:#0c0a08;border:1px solid #3a2f23;border-radius:2px;overflow:hidden}#odunit .hb i{display:block;height:100%;background:linear-gradient(90deg,#3f8a4a,#8fe08a)}#odunit .st{font-size:11.5px;color:#cbbd9c;display:flex;gap:10px}
+  #odend{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#000a,#000d);z-index:9}
+  #odend .card{background:linear-gradient(#251d17,#17120f);color:#e9dfc8;padding:30px 48px;border:1px solid #c9a24a;border-radius:4px;text-align:center;font:500 15px 'Noto Sans KR',system-ui;box-shadow:0 10px 40px #000,inset 0 0 0 4px #120f0d,inset 0 0 0 5px #8f6f2c}
+  #odend .ttl{font:700 38px 'Gowun Batang',serif;letter-spacing:.25em;margin-bottom:10px;text-shadow:0 2px 0 #000}#odend .ttl.w{color:#f1d98f}#odend .ttl.l{color:#c0675d}
+  #odend button{margin-top:18px;background:linear-gradient(#b3862f,#7d5a17);color:#1a1209;border:1px solid #e0bd68;border-radius:3px;padding:9px 26px;font:800 14px 'Noto Sans KR';cursor:pointer}`;
   document.head.appendChild(css);
   const top = document.createElement('div'); top.className = 'odbar'; top.id = 'odtop';
   top.innerHTML = `<span id="odinfo"></span><button id="odauto">위임 OFF</button><button id="odspd">속도 x1</button><button id="odquit">로비로</button>`;
   document.body.appendChild(top);
   const acts = document.createElement('div'); acts.className = 'odbar'; acts.id = 'odacts'; acts.style.display = 'none'; document.body.appendChild(acts);
   const log = document.createElement('div'); log.className = 'odbar'; log.id = 'odlog'; document.body.appendChild(log);
+  const unitp = document.createElement('div'); unitp.className = 'odbar'; unitp.id = 'odunit'; document.body.appendChild(unitp); ui.unit = unitp;
   ui.info = top.querySelector('#odinfo'); ui.acts = acts; ui.log = log;
   top.querySelector('#odauto').onclick = (e) => { auto = !auto; e.target.textContent = '위임 ' + (auto ? 'ON' : 'OFF'); e.target.classList.toggle('on', auto); loop(); };
   top.querySelector('#odspd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '속도 x' + speed; };
@@ -483,7 +491,10 @@ if (!noui) {
 }
 function refreshUi() {
   if (noui) return;
-  ui.info.textContent = `턴 ${B.count} · ${B.turn === 'P' ? (auto ? '아군(위임)' : '아군 차례') : '적 차례'} · 오드 ${B.od.P} (적 ${B.od.E})`;
+  { const pl = B.turn === 'P', od = (t, l) => `<div class="hudod ${t}">${l}<b>${B.od[t]}</b><div class="g"><i style="width:${Math.min(100, B.od[t] * 10)}%"></i></div></div>`;
+    ui.info.innerHTML = `<span class="hudt">제 ${B.count} 턴</span><span class="hudside ${pl ? 'P' : 'E'}">${pl ? (auto ? '아군 · 위임' : '아군 차례') : '적 차례'}</span>${od('P', '아군 OD')}${od('E', '적 OD')}`; }
+  { const su = sel && sel.unit.hp > 0 ? sel.unit : null;
+    if (su) { const c = C.CLASSES[su.id]; ui.unit.innerHTML = `<div class="nm">${c.name}<em>Lv ${su.lv}</em></div><div class="hb"><i style="width:${su.hp / su.maxhp * 100}%"></i></div><div class="st"><span>HP ${su.hp}/${su.maxhp}</span><span>공 ${su.atk || c.atk}</span><span>방 ${su.def || c.def}</span></div>`; ui.unit.style.display = 'flex'; } else ui.unit.style.display = 'none'; }
   ui.log.textContent = B.log.slice(-6).join('  |  ');
   ui.acts.style.display = 'none'; ui.acts.innerHTML = '';
   if (!sel || mode === 'move' || B.turn !== 'P' || auto) return;
@@ -573,7 +584,7 @@ function endCard() {
   const r = C.finish(save, B); persist(); const win = B.over === 'win';
   if (noui) return;
   const d = document.createElement('div'); d.id = 'odend';
-  d.innerHTML = `<div class="card"><div style="font-size:26px;margin-bottom:8px">${win ? '승리!' : '패배...'}</div><div>${win ? r.gold + 'G 획득' + (' · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '')) : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><button onclick="location.href='index.html'">로비로</button></div>`;
+  d.innerHTML = `<div class="card"><div class="ttl ${win ? 'w' : 'l'}">${win ? '승 리' : '패 배'}</div><div>${win ? r.gold + 'G 획득' + (' · RP +' + r.rp + (r.rankUp ? ' · 랭크업! 코스트 상한 +' + r.rankUp : '')) : '위로금 ' + r.gold + 'G · RP +' + r.rp}</div><button onclick="location.href='index.html'">로비로 돌아가기</button></div>`;
   document.body.appendChild(d);
 }
 function loop() {
