@@ -19,7 +19,7 @@
   const c0 = (id) => C.CLASSES[id].name[0];
   function req(u) { return Object.keys(u).map((k) => (k === 'rank' ? `랭크 ${u[k]}` : `${C.CLASSES[k].name} Lv${u[k]}`)).join(' + '); }
   function grow() {
-    const rows = Object.keys(C.CLASSES).map((id) => {
+    const rows = C.PLAYABLE.map((id) => {
       const c = C.CLASSES[id], un = C.isUnlocked(save, id), lv = save.levels[id] || 0;
       return `<div class="card row ${un ? '' : 'lock'}"><span style="font-size:22px">${c.icon}</span><b>${c.name}</b><span class="muted">Lv${lv} · 코스트 ${c.cost} · HP${c.hp} 공${c.atk} 방${c.def} 이동${c.mov} 사거리${c.rmin}-${c.rmax}</span><span class="muted" style="flex:1">${c.skills.map((s) => `${s.name}(오드${s.od}, Lv${s.lv})`).join(' / ')}${un ? '' : ' · 해금: ' + req(c.unlock)}</span><button data-g="${id}" ${un && lv < C.MAXLV && save.gold >= C.levelCost(save, id) ? '' : 'disabled'}>${lv ? '레벨업' : '해금'} ${C.levelCost(save, id)}G</button></div>`;
     }).join('');
@@ -28,7 +28,7 @@
     $.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { C.levelUp(save, b.dataset.g); persist(); grow(); }));
   }
   function form() {
-    const avail = Object.keys(C.CLASSES).filter((id) => C.isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
+    const avail = C.PLAYABLE.filter((id) => C.isUnlocked(save, id) && (save.levels[id] || 0) >= 1);
     const cur = save.squad.map((id, i) => `<button data-rm="${i}">${C.CLASSES[id].icon}${C.CLASSES[id].name} ✕</button>`).join('') || '<span class="muted">비어 있음</span>';
     const add = avail.map((id) => `<button data-ad="${id}" ${C.squadCost(save.squad) + C.CLASSES[id].cost > save.costCap || save.squad.length >= 4 ? 'disabled' : ''}>${C.CLASSES[id].icon}${C.CLASSES[id].name} (코스트 ${C.CLASSES[id].cost})</button>`).join('');
     h(`<div class="card row"><button id="back">← 돌아가기</button><span>코스트 ${C.squadCost(save.squad)}/${save.costCap} · 최대 4기</span></div><h3>현재 편성</h3><div class="card">${cur}</div><h3>추가</h3><div class="card">${add}</div><p class="muted">승리하면 랭크 포인트(RP)를 얻고, 랭크가 오를 때마다 코스트 상한이 1 늘어납니다.</p>`);

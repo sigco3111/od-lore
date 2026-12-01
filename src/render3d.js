@@ -136,7 +136,7 @@ for (const [x, y] of water) {
 const UNIT_H = 1.12;
 const spriteTex = {};
 const spriteFile = {};
-for (const cls of Object.keys(C.CLASSES)) for (const t of ['p', 'e']) {
+for (const cls of Object.keys(C.CLASSES)) for (const t of (C.CLASSES[cls].mon ? ['e'] : ['p', 'e'])) {
   const k = `${cls}_${t}`, f = `${C.CLASSES[cls].sprite}_${t}`;
   if (!spriteFile[f]) { const tx = tl.load(`assets/sprites/${f}.png`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; spriteFile[f] = tx; }
   spriteTex[k] = spriteFile[f];
