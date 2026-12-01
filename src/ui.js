@@ -239,5 +239,10 @@
   if (!save.stats && !localStorage.getItem('od-lore-howto-v1')) { try { localStorage.setItem('od-lore-howto-v1', '1'); } catch (e) { /* ignore */ } howto(); } else menu();
   const mm = location.hash.match(/map(\d)/); if (mm) start(+mm[1]);
   { const et = location.hash.match(/endtest=(win|lose)/); if (et) { start(0); B.over = et[1]; end(); } }
+  if (/tipdemo/.test(location.hash)) setTimeout(() => { // 캡처 검증용: 2D 예상 피해 툴팁
+    start(0); const pu = C.alive(B, 'P')[0], en = C.alive(B, 'E')[0]; sel = { unit: pu, to: null }; mode = 'atk'; tgts = [en]; draw();
+    const r = canvas.getBoundingClientRect();
+    for (let y = 0; y < CH; y += 3) for (let x = 0; x < CW; x += 3) { const q = pick(x, y); if (q && q[0] === en.x && q[1] === en.y) { onHover({ clientX: r.left + x / CW * r.width, clientY: r.top + (y - 20) / CH * r.height }); return; } }
+  }, 600);
   if (location.hash === '#demo') { start(0); document.getElementById('auto').click(); }
 })();
