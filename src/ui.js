@@ -149,7 +149,8 @@
     const r = canvas.getBoundingClientRect(), p = pick((e.clientX - r.left) / r.width * CW, (e.clientY - r.top) / r.height * CH);
     if (!p) { t.style.display = 'none'; return; }
     const u = C.at(B, p[0], p[1]), TN = C.TERRAIN[B.map[p[1]][p[0]]], tl = `${TN.name}${TN.def ? ' · 방어 +' + Math.round(TN.def * 100) + '%' : ''} · 고도 ${B.hm[p[1]][p[0]]}`;
-    if (u) { const c = C.CLASSES[u.id]; t.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv}<br>HP ${u.hp}/${u.maxhp} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}<br><span style="color:#b9ab8a">${tl}</span>`; }
+    if (u) { const c = C.CLASSES[u.id]; t.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv}<br>HP ${u.hp}/${u.maxhp} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}<br><span style="color:#b9ab8a">${tl}</span>`; 
+      if (sel && sel.unit && (mode === 'atk' || mode === 'skill') && tgts.includes(u)) { const S = mode === 'skill' ? C.getSkill(sel.unit, skI) : null, di = C.dmgInfo(B, sel.unit, u, S ? S.mult : 1); if (!S || !C.isHeal(S)) t.innerHTML += `<br><b style="color:#ffd34d">예상 피해 ${di.dmg}${di.kill ? ' (처치)' : ''}</b>${di.notes.length ? ' <span style="color:#b9ab8a">' + di.notes.join(' · ') + '</span>' : ''}`; } }
     else t.innerHTML = `<span style="color:#b9ab8a">${tl}</span>`;
     t.style.left = Math.min(innerWidth - 190, e.clientX + 14) + 'px'; t.style.top = (e.clientY + 14) + 'px'; t.style.display = 'block';
   }

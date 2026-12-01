@@ -233,6 +233,14 @@
     d *= 1 + 0.1 * Math.max(-2, Math.min(2, hgt(b, a.x, a.y) - hgt(b, t.x, t.y))); // 고지 +10%/단, 최대 ±20%
     return Math.max(1, Math.round(d));
   }
+  // 예상 피해와 보정 사유 (툴팁용: 상성, 지형 방어, 고저차)
+  function dmgInfo(b, a, t, mult) {
+    const c = CLASSES[a.id], notes = [];
+    if (GSTRONG[c.grp] === CLASSES[t.id].grp) notes.push('상성 +25%'); else if (GSTRONG[CLASSES[t.id].grp] === c.grp) notes.push('상성 -15%');
+    const td = TERRAIN[b.map[t.y][t.x]].def; if (td) notes.push(TERRAIN[b.map[t.y][t.x]].name + ' 방어 -' + Math.round(td * 100) + '%');
+    const dh = Math.max(-2, Math.min(2, hgt(b, a.x, a.y) - hgt(b, t.x, t.y))); if (dh) notes.push((dh > 0 ? '고지 +' : '저지 ') + (dh * 10) + '%');
+    return { dmg: calcDmg(b, a, t, mult), kill: calcDmg(b, a, t, mult) >= t.hp, notes };
+  }
   function hit(b, a, t, mult, sn) {
     const d = calcDmg(b, a, t, mult); t.hp = Math.max(0, t.hp - d);
     b.od[t.team] += Math.ceil(d / 10); // 피격 시 오드 충전
@@ -292,6 +300,16 @@
               if (S && S.kind === 'drain') sc += 6;
               if (CLASSES[t.id].skills.some((k) => k.kind === 'heal' || k.kind === 'aoeheal')) sc += 14; // 회복 직군 우선 격파
               else if (CLASSES[t.id].magic) sc += 6;
+            }
+            if (o.kind !== 'wait' && !(S && (S.kind === 'heal' || S.kind === 'aoeheal' || S.kind === 'selfheal'))) {
+              // 성향 보정 (공격 선택에만 적용, 이동 로직은 그대로라 교착 위험 없음)
+              const foesAdj = (team === 'P' ? b.units.filter((v) => v.hp > 0 && v.team === 'E') : b.units.filter((v) => v.hp > 0 && v.team === 'P')).filter((v) => dist(v, x, y) === 1).length;
+              if (c.rmax >= 2) sc -= 5 * foesAdj; // 원거리: 근접당하는 칸 기피
+              if (b.map[y][x] === 'f') sc += 3; // 숲 방어 선호
+              sc += 2 * Math.max(-2, Math.min(2, hgt(b, x, y) - hgt(b, t.x, t.y))); // 고지 선호
+              if (c.grp === 'R') sc += (1 - t.hp / t.maxhp) * 22; // 도적: 마무리 선호
+              else if (c.grp === 'M') sc += t.hp < t.maxhp ? 7 : 0; // 근접: 집중 공격
+              else if (c.grp === 'A' && CLASSES[t.id].grp === 'G') sc += 9; // 궁병: 마법사 노림
             }
             if (!best || sc > best.sc) best = { sc, unit: u, to: [x, y], kind: o.kind, skill: o.skill, target: t };
           }
@@ -403,6 +421,6 @@
     return { gold, rp, rankUp: up, first };
   }
 
-  root.Core = { COLO, coloRound, coloMult, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, autoSquad, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
+  root.Core = { dmgInfo, COLO, coloRound, coloMult, ACH, achDone, PLAYABLE, MONSTERS, MAXLV, getSkill, isHeal, migrate, rankNeed, stageRp, W, H, CLASSES, TERRAIN, STAGES, newSave, isUnlocked, levelCost, levelUp, squadCost, squadValid, autoSquad, newBattle, reachable, targets, range, calcDmg, act: actOne, aiStep, aiPick, finish, alive, at, endTurn };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

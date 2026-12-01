@@ -441,6 +441,23 @@ async function animStrike(u, t) { // 근거리: 돌진 + 베기
   await tween(Math.max(0.1, 0.18 / speed), (k) => o.root.position.lerpVectors(lunge, home, k));
   o.root.position.copy(home);
 }
+async function animCharge(u, color) { // 스킬 시전 전 기 모으기: 발밑 고리가 올라가며 수축
+  const o = unitObjs.get(u); if (!o) return;
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 36), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; world.add(m);
+  const g = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); world.add(g);
+  const b = o.root.position;
+  await tween(Math.max(0.12, 0.3 / speed), (k) => {
+    m.position.set(b.x, b.y + 0.06 + k * 0.7, b.z); m.scale.setScalar(2.1 - k * 1.4); m.material.opacity = 0.9 * (1 - k * 0.5);
+    g.position.set(b.x, b.y + 0.55, b.z); g.scale.setScalar(0.6 + k * 1.4); g.material.opacity = 0.5 * (0.4 + k * 0.6);
+  });
+  world.remove(m); m.geometry.dispose(); m.material.dispose(); world.remove(g); g.geometry.dispose(); g.material.dispose();
+}
+async function shake(amp) { // 타격 화면 흔들림
+  const x0 = world.position.x, z0 = world.position.z;
+  await tween(Math.max(0.12, 0.28 / speed), (k) => { const a = amp * (1 - k); world.position.x = x0 + Math.sin(k * 55) * a; world.position.z = z0 + Math.cos(k * 47) * a; });
+  world.position.x = x0; world.position.z = z0;
+}
 async function animBlast(t, r, color) { // 범위 스킬: 대상 칸에서 퍼지는 충격 고리
   const m = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   m.rotation.x = -Math.PI / 2; m.position.set(wx(t.x), topY(t.x, t.y) + 0.12, wz(t.y)); world.add(m);
@@ -557,10 +574,12 @@ async function exec(a) { // 행동 실행 + 연출
     const melee = c.rmax === 1 || (c.grp === 'M' && !(a.kind === 'skill' && C.getSkill(u, a.skill === undefined ? true : a.skill).rmaxBonus));
     const SK = a.kind === 'skill' ? C.getSkill(u, a.skill === undefined ? true : a.skill) : null;
     if (SK && SK.name) floatText(u.x, u.y, SK.name, '#ffe9a0', true);
+    if (SK && !noui) await animCharge(u, heal ? 0x6fe89a : skillCol(u.id, true));
     if (SK && (SK.kind === 'aoe' || SK.kind === 'aoeheal')) animBlast(a.target, SK.r || 1, SK.kind === 'aoeheal' ? 0x6fe89a : (SKCOL[u.id] || 0xff7a3d));
     if (heal) await animHeal(a.target);
     else if (melee) await animStrike(u, a.target);
     else await animProjectile({ x: a.to ? a.to[0] : from[0], y: a.to ? a.to[1] : from[1] }, a.target.x, a.target.y, skillCol(u.id, a.kind === 'skill'), u.id);
+    if (!noui && !heal) { const killed = [...before].some(([x, h0]) => h0 > 0 && x.hp <= 0); if (SK) shake(SK.kind === 'aoe' ? 0.07 : 0.045); else if (killed) shake(0.035); }
     for (const [x, hp0] of before) {
       const d = x.hp - hp0; if (!d) continue;
       floatText(x.x, x.y, d > 0 ? '+' + d : '' + d, d > 0 ? '#6fe89a' : '#ffd34d');
@@ -672,6 +691,7 @@ function hoverTip(t, cx, cy) {
   if (!u) { tip.innerHTML = `<span style="color:#b9ab8a">${tl}</span>`; tip.style.left = Math.min(innerWidth - 190, cx + 14) + 'px'; tip.style.top = (cy + 14) + 'px'; tip.style.display = 'block'; return; }
   const c = C.CLASSES[u.id], mx = u.maxhp;
   tip.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv} <span style="color:#b9ab8a">${{ M: '근접', A: '궁병', G: '마법', R: '도적', H: '신성' }[c.grp] || ''}</span><br>HP ${u.hp}/${mx} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}<br><span style="color:#b9ab8a">${tl}</span>`;
+  if (sel && sel.unit && (mode === 'atk' || mode === 'skill') && tgts.includes(u)) { const S = mode === 'skill' ? C.getSkill(sel.unit, skI) : null, di = C.dmgInfo(B, sel.unit, u, S ? S.mult : 1); if (!S || !C.isHeal(S)) tip.innerHTML += `<br><b style="color:#ffd34d">예상 피해 ${di.dmg}${di.kill ? ' (처치)' : ''}</b>${di.notes.length ? ' <span style="color:#b9ab8a">' + di.notes.join(' · ') + '</span>' : ''}`; }
   tip.style.left = Math.min(innerWidth - 190, cx + 14) + 'px'; tip.style.top = (cy + 14) + 'px'; tip.style.display = 'block';
 }
 el_.addEventListener('pointerup', (e) => {
