@@ -14,8 +14,18 @@
     const m = {}; s.enemy.forEach((e) => { m[e[0]] = m[e[0]] || [0, 0]; m[e[0]][0]++; m[e[0]][1] = Math.max(m[e[0]][1], e[1]); });
     return '적 ' + Object.keys(m).slice(0, 3).map((k) => `${C.CLASSES[k].name}×${m[k][0]}`).join(' ') + (Object.keys(m).length > 3 ? ' 외' : '') + ` · Lv${Math.max(...Object.values(m).map((v) => v[1]))}`;
   }
+  const sv = () => (save.story = save.story || { seen: {}, pend: null });
+  function gate(i, fn) {
+    const s = sv(), keys = [];
+    if (i === 0 && !s.seen.prologue) keys.push('prologue');
+    if (i % 8 === 0 && !s.seen['ch' + (i / 8 + 1)]) keys.push('ch' + (i / 8 + 1));
+    if (!keys.length || !window.Story) return fn();
+    keys.forEach((k) => { s.seen[k] = true; }); persist(); Story.play(keys, fn);
+  }
+  function replayStory() { const s = sv(); const keys = Story.ORDER.filter((k) => s.seen[k]); if (!keys.length) { msg = '아직 열린 스토리가 없습니다. 출전하면 스토리가 시작됩니다.'; return menu(); } Story.play(keys, menu); }
   function menu() {
     if (window.Snd) Snd.music('menu');
+    if (save.story && save.story.pend && window.Story) { const k = save.story.pend; save.story.pend = null; save.story.seen[k] = true; persist(); setTimeout(() => Story.play([k]), 400); }
     let stages = '';
     C.STAGES.forEach((s, i) => {
       if (i % 8 === 0) stages += `${i ? '</div>' : ''}<div class="chap">${CHAP[i / 8]}</div><div class="sgrid">`;
@@ -24,13 +34,13 @@
       stages += `<div class="stile ${done ? 'done' : ''}" style="background-image:url(assets/tex/themes/${THBG[s.theme] || 'autumn_top'}.jpg)"><span class="no">${i + 1}</span><div class="nm">${nm}</div><div class="foes">${foes(s)}</div><div class="meta"><span class="${done ? 'ok' : ''}">${done ? '클리어' + ((save.best || {})[i] ? ' · 최단 ' + save.best[i] + '턴' : '') + ' · 도전 ' + Math.round(s.gold * 0.8) + 'G' : '보상 ' + s.gold + 'G'}</span><span class="sz">${w}×${hh}${(s.map.join("").indexOf("f") >= 0 ? " 숲" : "") + (s.map.join("").indexOf("~") >= 0 ? (s.map.join("").indexOf("f") >= 0 ? "·" : " ") + "물" : "")}</span></div><div class="bt"><button class="pri" data-st3="${i}">출전</button><button data-st="${i}">2D</button>${done ? `<button data-ch3="${i}">도전</button>` : ''}</div></div>`;
     });
     stages += '</div>';
-    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="howto">게임 방법</button><button id="colo">투기장</button><button id="codex">몬스터 도감</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="bk">백업</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
-    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#howto').onclick = howto; $.querySelector('#colo').onclick = colo; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach;
+    h(`<div class="top"><div class="st"><b>${save.gold.toLocaleString()} G</b><span>골드</span></div><div class="st"><b>랭크 ${save.rank || 0}</b><span>${save.rp || 0} / ${C.rankNeed(save.rank || 0)} RP</span></div><div class="st"><b>${C.squadCost(save.squad)} / ${save.costCap}</b><span>코스트</span></div><span class="sp"></span><button id="grow">클래스 육성</button><button id="form">부대 편성</button><button id="howto">게임 방법</button><button id="colo">투기장</button><button id="codex">몬스터 도감</button><button id="story">스토리</button><button id="ach">업적 ${C.achDone(save).length}/${C.ACH.length}</button><button id="bk">백업</button><button id="reset">초기화</button></div>${msg ? `<div class="notice">${msg}</div>` : ''}<h3>출전 지역</h3>${stages}`);
+    $.querySelector('#grow').onclick = grow; $.querySelector('#form').onclick = form; $.querySelector('#howto').onclick = howto; $.querySelector('#colo').onclick = colo; $.querySelector('#codex').onclick = codex; $.querySelector('#ach').onclick = ach; $.querySelector('#story').onclick = replayStory;
     $.querySelector('#bk').onclick = backup; $.querySelector('#reset').onclick = () => { if (confirm('저장 데이터를 지울까요?')) { save = C.newSave(); persist(); menu(); } };
-    $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => start(+b.dataset.st)));
+    $.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) return start(+b.dataset.st); gate(+b.dataset.st, () => start(+b.dataset.st)); }));
     $.querySelectorAll('[data-ch]').forEach((b) => (b.onclick = () => start(+b.dataset.ch, true)));
     $.querySelectorAll('[data-ch3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.ch3 + '&ch=1'; }));
-    $.querySelectorAll('[data-st3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } location.href = 'view3d.html#s=' + b.dataset.st3; }));
+    $.querySelectorAll('[data-st3]').forEach((b) => (b.onclick = () => { if (!C.squadValid(save)) { msg = '편성이 올바르지 않습니다. 코스트 상한과 클래스 레벨을 확인하세요.'; return menu(); } gate(+b.dataset.st3, () => { location.href = 'view3d.html#s=' + b.dataset.st3; }); }));
   }
   const c0 = (id) => C.CLASSES[id].name[0];
   function req(u) { return Object.keys(u).map((k) => (k === 'rank' ? `랭크 ${u[k]}` : `${C.CLASSES[k].name} Lv${u[k]}`)).join(' + '); }
