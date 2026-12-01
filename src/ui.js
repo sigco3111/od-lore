@@ -216,5 +216,6 @@
   }
   if (!save.stats && !localStorage.getItem('od-lore-howto-v1')) { try { localStorage.setItem('od-lore-howto-v1', '1'); } catch (e) { /* ignore */ } howto(); } else menu();
   const mm = location.hash.match(/map(\d)/); if (mm) start(+mm[1]);
+  { const et = location.hash.match(/endtest=(win|lose)/); if (et) { start(0); B.over = et[1]; end(); } }
   if (location.hash === '#demo') { start(0); document.getElementById('auto').click(); }
 })();
