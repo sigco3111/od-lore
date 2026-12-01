@@ -644,7 +644,7 @@ function hoverTip(t, cx, cy) {
   const u = t && B && C.at(B, t[0], t[1]);
   if (!u || noui) { tip.style.display = 'none'; return; }
   const c = C.CLASSES[u.id], mx = u.maxhp;
-  tip.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv}<br>HP ${u.hp}/${mx} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}`;
+  tip.innerHTML = `<b style="color:${u.team === 'P' ? '#8fc3ff' : '#ff9a8a'}">${c.name}</b> Lv${u.lv} <span style="color:#b9ab8a">${{ M: '근접', A: '궁병', G: '마법', R: '도적', H: '신성' }[c.grp] || ''}</span><br>HP ${u.hp}/${mx} · 공 ${u.atk} · 방 ${u.def} · 이동 ${u.mov}`;
   tip.style.left = Math.min(innerWidth - 190, cx + 14) + 'px'; tip.style.top = (cy + 14) + 'px'; tip.style.display = 'block';
 }
 el_.addEventListener('pointerup', (e) => {
